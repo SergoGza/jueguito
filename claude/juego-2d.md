@@ -1,6 +1,6 @@
 # Juego 2D con moñigotes (rama `claude/juego2d`)
 
-25 de noviembre de 2026. Prototipo de videojuego pedido por Sergio, con lo que decidió ese día en `claude/videojuego-escenas.md`: Salamanca en escenas de perfil unidas por salidas, y un mapa para ir lejos. Qué se quiere probar: si funciona como videojuego y si se entiende sin leer texto en cada turno. No cambia ninguna regla. Sale de `claude/vista`. El 26-nov, a petición de Sergio, se le juntó la rama `claude/tretas` tal como quedó el 25-nov: las tretas, la presión (los cierres) y el relevo A (apartado «Tretas y presión»). El 1-dic, tras su partida con tretas y presión, señales más visibles para los cierres y para lo que se usa (apartado «Señales en pantalla»).
+25 de noviembre de 2026. Prototipo de videojuego pedido por Sergio, con lo que decidió ese día en `claude/videojuego-escenas.md`: Salamanca en escenas de perfil unidas por salidas, y un mapa para ir lejos. Qué se quiere probar: si funciona como videojuego y si se entiende sin leer texto en cada turno. No cambia ninguna regla. Sale de `claude/vista`. El 26-nov, a petición de Sergio, se le juntó la rama `claude/tretas` tal como quedó el 25-nov: las tretas, la presión (los cierres) y el relevo A (apartado «Tretas y presión»). El 1-dic, tras su partida con tretas y presión, señales más visibles para los cierres y para lo que se usa (apartado «Señales en pantalla»), y todo jugable con el teclado, también la noche y las demás pantallas (apartado «El teclado»).
 
 **Para jugar (en el ordenador):** https://raw.githack.com/SergoGza/jueguito/claude/juego2d/juego.html. Con `?semilla=N` la partida sale siempre igual.
 
@@ -13,7 +13,7 @@
   - en una puerta al fondo, con W o ↑ delante de ella, o con un clic.
   - Cada una es un `mover` del motor (2 ratos), con un letrero que dice adónde lleva. Al acercarte: «Plaza · 2 ratos» o «no te da tiempo».
   - Las puertas de la muralla son arcos al fondo.
-- **El menú (E o clic en ti)**: pedir, pedir trabajo, hurtar, esperar, acabar el día y mirar el sitio, con su coste. Al pasar el ratón, lo que decía «Antes de actuar». Se elige con el ratón o con 1-6.
+- **El menú (E o clic en ti)**: pedir, pedir trabajo, hurtar, esperar, acabar el día y mirar el sitio, con su coste. Al pasar el ratón o al marcar una opción con el teclado, lo que decía «Antes de actuar». Se elige con el ratón, con el número o con ↑ ↓ e Intro.
 - **Los resultados** («Te dan algo», «Te para la ronda») salen en una tarjeta encima de la escena, con los textos del motor. Los malos piden Intro; los demás se quitan al echar a andar. Si la ronda te echa al puente, la tarjeta sale en la escena donde te paró y, al seguir, apareces en el puente.
 - **El mapa (M)** es el plano de la vista con lo que sabes:
   - lo de ahora, y lo de antes más claro;
@@ -35,7 +35,7 @@
 - **Al acercarte** a algo sale su línea, con los textos del juguete. Al tocar las fachadas, lo que sabes del sitio y lo que recuerdas de él.
 - **HUD:** el día, la fecha, el sitio, las seis campanas (suena la de la franja nueva) con los ratos de la franja, el cuerpo, el pan, las detenciones y «te conocen». Botones Hacer (E), Mapa (M), Recuerdos (R), la ayuda y el menú.
 - **La luz y el cielo** cambian con la franja.
-- **Las demás pantallas** son las del juguete, como pantallas de menú: inicio, amanecer (Intro para empezar el día), noche, relevo, siega e invierno, y final con la encuesta. La partida se guarda aparte de la del juguete y de la vista.
+- **Las demás pantallas** son las del juguete, como pantallas de menú: inicio, amanecer (Intro para empezar el día), noche, relevo, siega e invierno, y final con la encuesta. Desde el 1-dic, cada opción lleva su número (apartado «El teclado»). La partida se guarda aparte de la del juguete y de la vista.
 - **El informe** es el del motor, con cuatro líneas delante:
   - «Juego 2D»;
   - lo andado: pasos del motor, salidas por el borde y por la puerta, pasos y viajes con el mapa y por qué paró cada viaje;
@@ -95,6 +95,22 @@ Sergio jugó el 30-nov una cadena con tretas y presión y no compró ninguna lla
 
 Lo que decidí yo: los colores (dorado lo que se usa, rojo lo que cierra, verde si tienes la llave), la garita y la mesa como sitio de los cierres, que el aviso salga una vez al día por sitio, y que el rótulo de lo que se usa desaparezca cuando estás al lado (lo tapa lo que dice). No he atenuado a la gente que no se usa: con Phaser, un muñeco medio transparente se transparenta por dentro (los brazos sobre el cuerpo); si hace falta, se le pinta con colores más apagados. La versión del informe pasa a «g3».
 
+## El teclado (1-dic)
+
+Sergio pidió que «en todo momento se pueda jugar con el teclado», con opciones también «para los menús de la noche y cosas así» [Sergio, 1-dic]. Antes, con el teclado se andaba, se abría el menú (con 1-9 para elegir), el mapa y Recuerdos, y se empezaba el día con Intro; el destino del mapa, la noche, el relevo, la siega, el inicio y el final solo iban con el ratón. Montado [Claude, 1-dic, sin revisar]; las reglas no cambian:
+
+- **En todas las pantallas y ventanas** (inicio, amanecer, noche, relevo, siega, final; la ayuda, Recuerdos, «Tus tretas» y el menú ⋯), cada opción lleva su número, del 1 al 9 y el 0. Con ↑ ↓ (o W y S) se marca una y con Intro o Espacio se hace. Si solo hay una opción («Empezar el día», «Seguir como Pedro», «Bajar a Salamanca»), va marcada e Intro la hace. Abajo, una línea dice las teclas.
+- **De noche, cenar es siempre el 1 (ración entera), el 2 (media) y el 3 (nada)**, aunque falte alguna; lo demás (la llaga, la posada, aprender una treta, quedar para el muerto, darles pan a los tuyos) va del 4 en adelante, en el orden en que sale.
+- **Esc** cierra lo que esté abierto (el menú de E, el mapa, una ventana) y, si no hay nada abierto, abre el menú ⋯ (la ayuda, ir al inicio, abandonar). **H** (o ?) abre la ayuda en cualquier momento. **R**, Recuerdos, en el día y al amanecer. **T**, «Tus tretas», en el día y también en las pantallas del amanecer, la noche, el relevo y la siega, donde además hay un botón nuevo arriba; de noche sirve para saber qué dejas al aprender otra.
+- **En el día, E o Intro** abren el menú de lo que puedes hacer, con la primera opción que se puede hacer ya marcada; se recorre con ↑ ↓ (o W y S), Intro la hace, y los números siguen. Con más de diez opciones (con tres tretas y alguien que vende salen veinte), las del final solo con las flechas. Intro o Espacio cierran también la tarjeta de «Mirar este sitio».
+- **En el mapa**, las flechas (o WASD) mueven un recuadro de un sitio al más cercano en esa dirección y el lado dice lo que sabes de él; Intro lo marca como destino (o como sitio por el que pasar) y, otra vez, vas; Retroceso borra el camino; M o Esc lo cierran.
+- **En los campos de texto** (el nombre, la encuesta del final) se escribe normal; Esc (o Intro, en el nombre) pasa a lo siguiente.
+- **Al cerrar una ventana** vuelve a estar marcado lo que lo estaba: de noche puedes marcar «Darle un pedazo a Catalina», mirar tus tretas con T y volver.
+- **Para no saltarse nada sin querer:** dejar una tecla pulsada no repite lo que hace (solo andar y moverse por los menús), y durante un cuarto de segundo después de cambiar de pantalla Intro y los números no hacen nada. Así un Intro de más al acabar el día no se come la cena ni empieza el día siguiente.
+- **En el móvil** no salen los números ni la línea de las teclas.
+
+Lo que decidí yo: las teclas (los números, ↑ ↓ e Intro, Esc para el menú, H para la ayuda), la cena fija en 1, 2 y 3, que solo vaya marcada una opción cuando es la única (en la noche, un Intro sin mirar podría comer la cena o hacerte la llaga), el recuadro del mapa que salta al sitio más cercano en la dirección de la flecha, y el botón de «Tus tretas» en las pantallas de la noche y el amanecer. También arreglé que en el mapa se montaran las horas de dos cierres en el mismo sitio («víspprima»). La versión del informe pasa a «g4»; el informe no cuenta nada nuevo.
+
 ### Lo que decidió Claude al juntarlo [Claude, 26-nov, sin revisar]
 
 - **Dónde se pone cada uno y cómo va vestido**, para que se distinga sin leer.
@@ -134,6 +150,7 @@ Lo que decidí yo: los colores (dorado lo que se usa, rojo lo que cierra, verde 
   
   Ningún error. El bot al azar casi no llega a usar tretas por sí solo, así que en la mitad se le dieron al empezar (es una prueba de pantalla, no de reglas).
 - **El 1-dic, las señales:** con dos semillas, llevadas hasta los tres cierres, cada cierre fuera de su hora y a su hora, la barra, el menú con pedir marcado, el resultado con la llave y el aviso al llegar; y quien vende, la panadera, la ventera, el mesón y el capataz con E al lado (lo suyo sale primero). Miradas las capturas a 1280 × 800 y a 844 × 390. Cinco partidas al azar con tretas y presión, sin errores.
+- **El 1-dic, el teclado:** siete partidas jugadas al azar solo con teclas, del inicio al final: cinco cortas (sin nada; con tretas, presión y varios veranos; con los tuyos, hurtar y la llaga; con varios veranos, hurtar y tretas) y dos largas con varios veranos, a las que se les daba pan al amanecer para que duraran (las dos llegaron a 1557). En ellas: el nombre, los botones del inicio por su número, el amanecer con Intro, el menú de E con números y con flechas, el mapa con el recuadro, la noche con los números y las flechas, el relevo, la siega, el final, la ayuda, Recuerdos y las tretas. Aparte: dejar una treta desde «Tus tretas», un menú de veinte opciones recorrido entero, que al cerrar una ventana vuelve lo marcado, que mantener Intro no se salta el amanecer, y que en el móvil no salen los números. Salió un fallo, arreglado: cuando se quitaba el aviso de arriba, el menú abierto perdía la opción marcada. Sin errores después.
 - **No he jugado yo con el teclado:** lo que digo del andar sale de los anchos de las escenas y de los bots, no de haberlo sentido.
 
 ## Cuánto se anda (valoración de Claude)
@@ -176,6 +193,7 @@ Mi previsión: en las escenas pequeñas y en el camino de la ribera a la puerta,
 6. **En la plaza y la Rúa**, si andar es mirar o es trámite.
 7. **Con tretas y presión:** si encuentras a quien vende y entiendes para qué sirve cada llave antes de comprarla, si ves a tiempo al guarda y a los diputados (en el mapa, con su hora) y si compras alguna llave. Es lo que dijiste que decidiría si la presión se queda.
 8. **Las señales del 1-dic:** si el dorado y el rojo se distinguen sin leer, si la barra de cierres se mira, si el aviso al llegar ayuda o molesta, y si con todo eso te acuerdas de las llaves. El informe cuenta cuántas veces abres el menú junto a algo que se usa y cuántos avisos de cierre salen.
+9. **El teclado:** si puedes jugar una partida entera sin tocar el ratón, si los números de la noche (cenar siempre 1, 2 y 3) se aprenden, si el recuadro del mapa va adonde esperas con las flechas, y si alguna vez un Intro hizo algo que no querías.
 
 ## Cómo probarlo con alguien que no conoce el juego
 

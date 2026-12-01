@@ -101,3 +101,12 @@ kbd { font: 600 0.72em system-ui, sans-serif; border: 1px solid var(--line); bor
 .h-cierres .ci.pasada { opacity: 0.45; }
 .j-llave { border-top: 1px dashed var(--line); padding-top: 6px; font-weight: 600; }
 @media (max-height: 520px) { .h-cierres > small { display: none; } .h-cierres .ci { font-size: 0.7rem; padding: 0 5px; } }
+
+/* (1-dic, tarde) el teclado: el número de cada opción, lo marcado y el cursor del mapa */
+.kb-n { margin-right: 7px; }
+#app .btn:focus-visible, .modal .btn:focus-visible, #app summary:focus-visible, .modal summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#app .btn.primary:focus-visible, .modal .btn.primary:focus-visible { outline-color: var(--ink); }
+#app textarea:focus-visible, #app input:focus-visible { outline: 2px solid var(--accent); }
+.kb-ayuda { margin-top: 14px; }
+.m-cursor { fill: none; stroke: var(--accent); stroke-width: 4; stroke-dasharray: 10 6; pointer-events: none; }
+@media (hover: none), (pointer: coarse) { .kb-n, .kb-ayuda { display: none; } }

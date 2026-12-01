@@ -6,7 +6,7 @@
  * Phaser (lib/phaser.min.js, copiado en el repositorio); el HUD, los menús, el mapa y las pantallas son HTML. */
 (function () {
   const R = window.RULES, E = window.ENGINE, P = R.PARAMS, HU = P.hurto || {}, TR = P.tretas || {}, M = window.LV_MAPA;
-  const VERSION_JUEGO = "g3";
+  const VERSION_JUEGO = "g4";
   const LS = { partida: "lvg-partida", historial: "lvg-historial", nombre: "lvj-nombre", llaga: "lvg-llaga", tuyos: "lvg-tuyos", cadena: "lvg-cadena", hurto: "lvg-hurto", tretas: "lvg-tretas", presion: "lvg-presion", tema: "lvj-tema" };
   const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } };
@@ -1005,8 +1005,8 @@
         <button class="icon-btn" data-act="mapa" title="Mapa (M)">Mapa <kbd>M</kbd></button>
         <button class="icon-btn" data-act="recuerdo" title="Recuerdos (R)">Recuerdos <kbd>R</kbd></button>
         ${s.conTretas ? `<button class="icon-btn" data-act="tretas" title="Tus tretas (T)">Tretas <kbd>T</kbd></button>` : ""}
-        <button class="icon-btn" data-act="ayuda" aria-label="Cómo se juega">?</button>
-        <button class="icon-btn" data-act="menu" aria-label="Menú">⋯</button>
+        <button class="icon-btn" data-act="ayuda" aria-label="Cómo se juega" title="Cómo se juega (H)">?</button>
+        <button class="icon-btn" data-act="menu" aria-label="Menú" title="Menú (Esc)">⋯</button>
       </div>`;
   }
   // (1-dic) los cierres de hoy, en la barra: lo pregonaron, así que lo sabes. Rojo lleno: aquí y ahora.
@@ -1074,8 +1074,8 @@
     // con E cerca de quien vende, la panadera, el mesón o el capataz: lo suyo, primero (el orden no cambia nada más)
     if (ui.cerca && items.some((x) => x.de === ui.cerca)) items.sort((a, b) => (b.de === ui.cerca) - (a.de === ui.cerca));
     menuAcciones.items = items;
-    return `<div class="j-menu" role="menu"><div class="j-menu-tit">${esc(L[s.lugar].nombre)} <span class="small muted">· Esc para cerrar</span></div>
-      <div class="j-menu-lista">${items.map((x, i) => `<button class="j-op${x.ok ? "" : " no"}${x.riesgo ? " riesgo" : ""}" data-act="op" data-id="${x.id}" data-i="${i}"${x.ok ? "" : " disabled"}><kbd>${i + 1}</kbd><span class="t">${x.icono || ""}${esc(x.t)}</span><span class="d">${esc(x.d)}</span></button>`).join("")}</div>
+    return `<div class="j-menu" role="menu"><div class="j-menu-tit">${esc(L[s.lugar].nombre)} <span class="small muted">· el número, o ↑ ↓ e Intro · Esc para cerrar</span></div>
+      <div class="j-menu-lista">${items.map((x, i) => `<button class="j-op${x.ok ? "" : " no"}${x.riesgo ? " riesgo" : ""}" data-act="op" data-id="${x.id}" data-i="${i}"${x.ok ? "" : " disabled"}>${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : "<span></span>"}<span class="t">${x.icono || ""}${esc(x.t)}</span><span class="d">${esc(x.d)}</span></button>`).join("")}</div>
       <div class="j-prev" id="prev">${prevHtml(items[0])}</div></div>`;
   }
   const prevHtml = (x) => (x ? `<ul>${x.prev.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : "");
@@ -1136,13 +1136,14 @@
       lado += rec.map((x) => `<p class="small">${esc(x)}</p>`).join("") + `</div>`;
     }
     if (s.conPresion && E.cierresActivos(s).length && !ui.viajando) lado += `<p class="small muted"><span class="ronda-txt">■</span> G guarda · D diputados · E Estudio, con su hora (relleno, si es ahora).</p>`;
-    const h = `<div class="j-mapa"><div class="j-mapa-plano">${M.svg(s, { ruta, marca })}</div><div class="j-mapa-lado">${lado}</div></div>`;
+    lado += `<p class="small muted kb-ayuda">Con el teclado: las flechas eligen el sitio, Intro lo marca y, otra vez, vas; Retroceso borra el camino; M o Esc cierran.</p>`;
+    const h = `<div class="j-mapa"><div class="j-mapa-plano">${M.svg(s, { ruta, marca, cursor: ui.mapaTeclado && !ui.viajando ? ui.mapaCur : null })}</div><div class="j-mapa-lado">${lado}</div></div>`;
     const viejo = capa.querySelector(".j-mapa");
     if (viejo) viejo.outerHTML = h; else capa.insertAdjacentHTML("beforeend", h);
   }
   function tocarMapa(id) {
     if (ui.viajando) return;
-    ui.mapaSel = id;
+    ui.mapaSel = id; ui.mapaCur = id;
     if (id === s.lugar) ui.ruta = [];
     else if (ui.ruta.includes(id)) ui.ruta = ui.ruta.slice(0, ui.ruta.indexOf(id) + 1);
     else { const desde = ui.ruta.length ? ui.ruta[ui.ruta.length - 1] : s.lugar; const c = M.camino(desde, id); if (c) ui.ruta = ui.ruta.concat(c); }
@@ -1158,8 +1159,11 @@
     else if (ui.menu) h += menuAcciones();
     if (s.aviso && s.aviso !== ui.avisoUlt) { ui.avisoUlt = s.aviso; if (!/^Llegas a /.test(s.aviso.texto)) { ui.aviso = { texto: s.aviso.texto, tono: s.aviso.tono, hasta: performance.now() + 5000 }; setTimeout(() => { if (enDia() && ui.aviso && performance.now() >= ui.aviso.hasta) { ui.aviso = null; pintarCapa(); } }, 5100); } }
     if (ui.aviso && performance.now() < ui.aviso.hasta && s.fase === "dia") h += `<div class="j-aviso ${ui.aviso.tono || ""}">${esc(ui.aviso.texto)}</div>`;
-    h += `<div class="j-teclas">←/→ o A/D andar · clic: ir ahí · W/↑ entrar por la puerta del fondo · E hacer · M mapa · R recuerdos${s.conTretas ? " · T tretas" : ""}</div>`;
+    h += `<div class="j-teclas">←/→ o A/D andar · clic: ir ahí · W/↑ entrar por la puerta del fondo · E o Intro hacer · M mapa · R recuerdos${s.conTretas ? " · T tretas" : ""} · H ayuda · Esc menú</div>`;
+    // si se vuelve a pintar con el menú abierto (al quitarse un aviso), la opción marcada sigue marcada
+    const a = document.activeElement, marcada = a && capa.contains(a) && a.classList.contains("j-op") ? a.dataset.id : null;
     capa.innerHTML = h;
+    if (marcada) { const el = [...capa.querySelectorAll(".j-op")].find((b) => b.dataset.id === marcada && !b.disabled); if (el) el.focus({ preventScroll: true }); }
     if (ui.mapa) pintarMapa();
   }
 
@@ -1174,7 +1178,7 @@
   function cabecera() {
     const d = E.dia(s);
     return `<header class="top"><div class="top-in"><div class="top-row"><div class="top-title">Día ${s.dia} de ${R.DIAS}<span>${esc(d.fecha)} · ${s.anio || 1545}</span></div>
-      <div class="top-btns">${s.fase === "amanecer" ? `<button class="icon-btn" data-act="recuerdo">Recuerdos</button>` : ""}<button class="icon-btn" data-act="ayuda">?</button><button class="icon-btn" data-act="menu">⋯</button></div></div>
+      <div class="top-btns">${s.fase === "amanecer" ? `<button class="icon-btn" data-act="recuerdo" title="Recuerdos (R)">Recuerdos <kbd>R</kbd></button>` : ""}${s.conTretas && s.fase !== "fin" ? `<button class="icon-btn" data-act="tretas" title="Tus tretas (T)">Tretas <kbd>T</kbd></button>` : ""}<button class="icon-btn" data-act="ayuda" title="Cómo se juega (H)">?</button><button class="icon-btn" data-act="menu" title="Menú (Esc)">⋯</button></div></div>
       <div class="v-estado"><span class="st"><small>cuerpo</small>${pips(s.cuerpo, P.cuerpoMax, E.cuerpoMax(s), "cuerpo")}</span><span class="st"><small>pan</small>${pips(s.pan, P.panMax, null, "pan")}</span><span class="st"><small>detenciones</small>${pips(s.detenciones, P.detencionesMax, null, "grillete")}</span>${s.conTretas ? `<span class="st"><small>blancas</small><b>${s.blancas}</b></span>` : ""}</div></div></header>`;
   }
   function pantallaInicio() {
@@ -1183,7 +1187,7 @@
     const hist = load(LS.historial, []);
     let h = `<div class="wrap"><h1>Liber Vagatorum</h1>
       <p class="muted">Juego 2D (prototipo con moñigotes) · motor ${esc(R.version)} · ${VERSION_JUEGO}</p>
-      <p>Salamanca en escenas. Andas con las flechas o A y D, o haciendo clic; andar no gasta tiempo. Salir a otro sitio, sí: 2 ratos. Con E, lo que puedes hacer; con M, el mapa; con R, lo que recuerdas.</p>
+      <p>Salamanca en escenas. Andas con las flechas o A y D, o haciendo clic; andar no gasta tiempo. Salir a otro sitio, sí: 2 ratos. Con E, lo que puedes hacer; con M, el mapa; con R, lo que recuerdas. Se juega entero con el teclado: en los menús y las pantallas, el número de cada opción, o ↑ ↓ e Intro.</p>
       <p>Al acabar, contesta las preguntas y manda el informe.</p>
       <label class="campo" for="nombre">Tu nombre (para el informe)</label><input type="text" id="nombre" value="${esc(nombre)}" autocomplete="name">
       <div class="btns">
@@ -1376,7 +1380,8 @@
         <li><kbd>E</kbd> o clic en ti: lo que puedes hacer aquí, con lo que sabes antes de hacerlo al pasar el ratón.</li>
         <li><kbd>M</kbd>: el mapa. Tocas adónde ir (y, si quieres, antes un sitio por el que pasar) y vas de una vez: los mismos pasos y ratos, pero si por el camino te para la ronda o la ves, te paras allí.</li>
         <li><kbd>R</kbd>: lo que recuerdas. Al acercarte a alguien o tocarlo, te dice lo que hay; al tocar las casas, lo que sabes del sitio.</li>
-        ${conTretas ? `<li><kbd>T</kbd>: tus tretas. Pedir con ellas, comprar y ponerte o quitarte el atrezo, en el menú de <kbd>E</kbd>; aprenderlas, de noche.</li>` : ""}</ul>
+        ${conTretas ? `<li><kbd>T</kbd>: tus tretas. Pedir con ellas, comprar y ponerte o quitarte el atrezo, en el menú de <kbd>E</kbd>; aprenderlas, de noche.</li>` : ""}
+        <li><b>Todo se puede hacer con el teclado.</b> En el menú de <kbd>E</kbd> (también <kbd>Intro</kbd>) y en las pantallas de la noche, el amanecer, el relevo o la siega, cada opción lleva su número; o la marcas con <kbd>↑</kbd> <kbd>↓</kbd> (o <kbd>W</kbd> <kbd>S</kbd>) y la haces con <kbd>Intro</kbd>. De noche, cenar es siempre <kbd>1</kbd> (entera), <kbd>2</kbd> (media) y <kbd>3</kbd> (nada). En el mapa, las flechas eligen el sitio, <kbd>Intro</kbd> lo marca y, otra vez, vas; <kbd>Retroceso</kbd> borra el camino. <kbd>Esc</kbd> cierra lo que esté abierto o abre el menú; <kbd>H</kbd>, esta ayuda.</li></ul>
       <h3>Quién es quién</h3><ul class="small">
         <li><b>Tú</b>, de rojo, con el hatillo al hombro.</li>
         <li><b>Lo que se usa</b> lleva un rótulo dorado encima («E · comprar», «E · comprar pan», «E · dormir aquí», «E · trabajo») y un corro de luz en el suelo; en gris, si ahora no te llega. Junto a ello, <kbd>E</kbd> (o un clic encima) abre el menú con lo suyo primero. La demás gente no se usa: a ella se le pide desde el menú.</li>
@@ -1468,8 +1473,19 @@
     const enJuego = s && ui.pantalla === "juego" && s.fase !== "fin";
     return `<div class="modal-in"><h2>Menú</h2><div class="menu-list">${btn("ayuda", "Cómo se juega", "")}${btn("inicio", "Ir al inicio", "La partida se guarda")}${enJuego ? btn("abandonar", "Abandonar la partida", "Acaba aquí y puedes mandar el informe") : ""}${btn("cerrar", "Cerrar", "", { cls: "primary" })}</div></div>`;
   }
-  function abrirModal(h) { modal.innerHTML = h; modal.hidden = false; }
-  function cerrarModal() { modal.hidden = true; modal.innerHTML = ""; }
+  // las ventanas: al abrirlas, números y teclas; al cerrarlas, vuelve a estar marcado lo que lo estaba
+  function abrirModal(h, que) {
+    const a = document.activeElement;
+    if (modal.hidden) ui.focoPrevio = a && a !== document.body && !a.closest("#hud, header, #modal") ? a : null;
+    modal.innerHTML = h; modal.hidden = false; modal.dataset.que = que || "";
+    prepararTeclas(modal.querySelector(".modal-in") || modal);
+  }
+  function cerrarModal() {
+    modal.hidden = true; modal.innerHTML = ""; modal.dataset.que = "";
+    const a = ui.focoPrevio; ui.focoPrevio = null;
+    ui.kbListo = performance.now() + 200;
+    if (a && a.isConnected && visible(a)) a.focus({ preventScroll: true });
+  }
 
   // ------------------------------------------------------------------ informes
   function informeJuego(x) {
@@ -1536,8 +1552,8 @@
     posada() { E.pagarPosada(s); },
     aprender(d) { E.aprender(s, d.o || null); },
     quedar(d) { E.quedar(s, d.id, d.l); },
-    olvidar(d) { if (!confirm(`¿Dejar ${E.TT[d.t].nombre}? Para volver a tenerla tendrás que aprenderla o comprarla otra vez.`)) return "modal"; E.olvidar(s, d.t); guardar(); abrirModal(tretasHtml()); if (SC && enDia()) construir(ui.escena, ui.x); pintarHud(); return "modal"; },
-    tretas() { if (!s || !s.conTretas) return "nada"; cuenta("tretasAbiertas"); guardar(); abrirModal(tretasHtml()); return "modal"; },
+    olvidar(d) { if (!confirm(`¿Dejar ${E.TT[d.t].nombre}? Para volver a tenerla tendrás que aprenderla o comprarla otra vez.`)) return "modal"; E.olvidar(s, d.t); guardar(); abrirModal(tretasHtml(), "tretas"); if (SC && enDia()) construir(ui.escena, ui.x); pintarHud(); return "modal"; },
+    tretas() { if (!s || !s.conTretas) return "nada"; cuenta("tretasAbiertas"); guardar(); abrirModal(tretasHtml(), "tretas"); return "modal"; },
     continuar() { ui.pantalla = "juego"; },
     empezarDia() { E.empezarJornada(s); ui.escena = null; ui.x = null; ui.pose = null; },
     heredero(d) { E.elegirHeredero(s, d.id); if (s.fase === "fin") guardarEnHistorial(); ui.escena = null; },
@@ -1545,7 +1561,7 @@
     seguir() { seguirResultado(); },
     op(d) { if (d.id === "mirar") { ui.menu = false; ui.sitio = s.lugar; cuenta("mirar"); return; } hacer(d.id); return "hecho"; },
     menuAcc() { if (!enDia() || (s.fase === "resultado" && (s.ultimo || {}).tono === "mal")) return "nada"; ui.menu = !ui.menu; ui.sitio = null; if (ui.menu) { cuenta("menu"); ui.cerca = usoCerca(); if (ui.cerca) cuenta("menu_cerca_" + ui.cerca); } },
-    mapa() { if (!enDia() || ui.viajando) return "nada"; ui.mapa = !ui.mapa; ui.menu = false; ui.sitio = null; if (ui.mapa) { cuenta("mapa"); ui.mapaSel = null; } else ui.ruta = []; },
+    mapa() { if (!enDia() || ui.viajando) return "nada"; ui.mapa = !ui.mapa; ui.menu = false; ui.sitio = null; if (ui.mapa) { cuenta("mapa"); ui.mapaSel = null; ui.mapaCur = s.lugar; ui.mapaTeclado = false; } else ui.ruta = []; },
     viajar() { viajar(); return "hecho"; },
     borrarRuta() { ui.ruta = []; },
     cerrarSitio() { ui.sitio = null; },
@@ -1554,9 +1570,9 @@
     dar(d) { E.darPan(s, d.id, +d.n || 1); },
     nueva() { ui.pantalla = "inicio"; },
     inicio() { cerrarModal(); ui.pantalla = "inicio"; },
-    ayuda() { abrirModal(ayudaHtml()); return "modal"; },
-    recuerdo() { if (!s) return "nada"; s.recuerdaAbierto = (s.recuerdaAbierto || 0) + 1; guardar(); abrirModal(recuerdoHtml()); return "modal"; },
-    menu() { abrirModal(menuHtml()); return "modal"; },
+    ayuda() { abrirModal(ayudaHtml(), "ayuda"); return "modal"; },
+    recuerdo() { if (!s) return "nada"; s.recuerdaAbierto = (s.recuerdaAbierto || 0) + 1; guardar(); abrirModal(recuerdoHtml(), "recuerdo"); return "modal"; },
+    menu() { abrirModal(menuHtml(), "menu"); return "modal"; },
     cerrar() { cerrarModal(); return "modal"; },
     abandonar() {
       if (!confirm("¿Abandonar la partida? Podrás mandar el informe de lo jugado.")) return "modal";
@@ -1587,6 +1603,8 @@
         juego.scale.refresh();
         if (SC && ui.escena == null) construir(s.lugar, null);
       }
+      // lo marcado en la pantalla de antes (Empezar el día…) no se queda con el foco
+      if (app.contains(document.activeElement)) document.activeElement.blur();
       pintarHud(); pintarCapa();
     } else {
       ui.menu = false; ui.mapa = false; ui.sitio = null;
@@ -1600,6 +1618,12 @@
       app.innerHTML = h;
       window.scrollTo(0, 0);
       ui.escena = null;
+      const wrap = app.querySelector(".wrap");
+      if (wrap) {
+        const varias = botonesDe(wrap).length > 1;
+        wrap.insertAdjacentHTML("beforeend", `<p class="kb-ayuda small muted">Con el teclado: ${varias ? "el número de cada opción, o ↑ ↓ para marcarla e Intro" : "Intro"}${s && ui.pantalla === "juego" ? " · Esc, el menú" : ""} · H, la ayuda${s && ui.pantalla === "juego" && s.fase === "amanecer" ? " · R, lo que recuerdas" : ""}${s && ui.pantalla === "juego" && s.conTretas && s.fase !== "fin" ? " · T, tus tretas" : ""}.</p>`);
+        prepararTeclas(wrap);
+      }
     }
   }
 
@@ -1610,6 +1634,8 @@
     if (el && !el.disabled) {
       const fn = ACC[el.dataset.act];
       if (!fn) return;
+      // los botones de la barra no se quedan marcados: si no, Intro o Espacio los volverían a pulsar
+      if (el.closest("#hud, header")) el.blur();
       const r = fn(Object.assign({}, el.dataset));
       if (r === "nada" || r === "hecho") return;
       if (r !== "modal") { guardar(); pintar(); }
@@ -1628,27 +1654,202 @@
     const k = ev.target.dataset && ev.target.dataset.enc;
     if (k && s) { s.encuesta = s.encuesta || {}; s.encuesta[k] = ev.target.value; guardar(); }
   });
-  // las teclas
+  // la previsión también al moverse por el menú con el teclado
+  document.addEventListener("focusin", (ev) => {
+    const op = ev.target.closest && ev.target.closest(".j-op");
+    if (!op || !menuAcciones.items) return;
+    const pr = document.getElementById("prev");
+    if (pr) pr.innerHTML = prevHtml(menuAcciones.items[+op.dataset.i]);
+  });
+  // al desplegar «Dejar una treta», sus botones también llevan número
+  document.addEventListener("toggle", (ev) => { if (!modal.hidden && modal.contains(ev.target)) numerar(modal.querySelector(".modal-in") || modal); }, true);
+
+  // ================================================================== el teclado (1-dic): todo se puede jugar con él
+  // En las pantallas (inicio, amanecer, noche, relevo, siega, final) y en las ventanas (ayuda, recuerdos, tretas, menú):
+  // cada opción lleva su número (la cena, siempre 1, 2 y 3), ↑/↓ o W/S marcan una e Intro o Espacio la hacen; Esc abre el
+  // menú (o cierra la ventana); H, la ayuda. Si solo hay una opción, va marcada. En el día: E o Intro, el menú de lo que
+  // puedes hacer, que se recorre igual; en el mapa, las flechas eligen sitio, Intro lo marca y, otra vez, vas.
   const MOV = { ArrowLeft: "izq", KeyA: "izq", ArrowRight: "der", KeyD: "der" };
-  window.addEventListener("keydown", (ev) => {
-    if (ev.target && /INPUT|TEXTAREA/.test(ev.target.tagName)) return;
+  const ARRIBA = ["ArrowUp", "KeyW"], ABAJO = ["ArrowDown", "KeyS"];
+  const visible = (el) => !!(el.offsetParent || el.getClientRects().length);
+  const esCampo = (el) => !!el && /^(INPUT|TEXTAREA)$/.test(el.tagName);
+  const navegables = (cont) => (cont ? [...cont.querySelectorAll("button[data-act]:not(:disabled), input:not([type=hidden]), textarea, summary")].filter((el) => visible(el) && !el.closest("header")) : []);
+  const botonesDe = (cont) => navegables(cont).filter((el) => el.tagName === "BUTTON");
+  const listo = () => performance.now() >= (ui.kbListo || 0);
+  function digito(ev) {
+    const m = /^(?:Digit|Numpad)(\d)$/.exec(ev.code);
+    return m ? +m[1] : null;
+  }
+  // el número de cada opción: la cena primero (entera 1, media 2, nada 3), luego en orden; del 1 al 9 y el 0
+  function numerar(cont) {
+    if (!cont) return;
+    cont.querySelectorAll(".kb-n").forEach((x) => x.remove());
+    cont.querySelectorAll("[data-kb]").forEach((x) => x.removeAttribute("data-kb"));
+    const bs = botonesDe(cont);
+    if (bs.length < 2) return;
+    const pon = (b, n) => { b.dataset.kb = n; (b.querySelector(".t") || b).insertAdjacentHTML("afterbegin", `<kbd class="kb-n">${n}</kbd>`); };
+    const cena = bs.filter((b) => b.dataset.act === "cenar");
+    for (const b of cena) pon(b, { 2: 1, 1: 2, 0: 3 }[b.dataset.n]);
+    const libres = (cena.length ? [4, 5, 6, 7, 8, 9, 0] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]);
+    bs.filter((b) => !cena.includes(b)).slice(0, libres.length).forEach((b, i) => pon(b, libres[i]));
+  }
+  // qué botón era (para volver a marcarlo si la pantalla se vuelve a pintar)
+  const huella = (el) => JSON.stringify(Object.assign({ tag: el.tagName }, el.dataset, { kb: undefined }));
+  function buscarHuella(cont, h) { return navegables(cont).find((el) => huella(el) === h) || null; }
+  // al pintar una pantalla o abrir una ventana: números, y marcada la opción de antes o la única que hay
+  function prepararTeclas(cont) {
+    if (!cont) return;
+    numerar(cont);
+    ui.kbListo = performance.now() + 250;
+    let el = ui.kbHuella ? buscarHuella(cont, ui.kbHuella) : null;
+    ui.kbHuella = null;
+    if (!el) { const bs = botonesDe(cont); if (bs.length === 1) el = bs[0]; }
+    if (el) el.focus({ preventScroll: true });
+  }
+  function marcar(el) { if (!el) return; el.focus({ preventScroll: true }); el.scrollIntoView({ block: "nearest" }); }
+  function navegar(cont, dir) {
+    const nav = navegables(cont);
+    if (!nav.length) return;
+    const i = nav.indexOf(document.activeElement);
+    marcar(i < 0 ? (dir > 0 ? nav[0] : nav[nav.length - 1]) : nav[(i + dir + nav.length) % nav.length]);
+  }
+  function activar(el) {
+    if (!el || !listo()) return;
+    ui.kbHuella = huella(el);
+    el.click();
+  }
+  // de un campo de texto se sale con Esc (o Intro, en el del nombre) a lo siguiente
+  function salirDeCampo(el) {
+    const cont = modal.contains(el) ? modal.querySelector(".modal-in") : app.querySelector(".wrap");
+    const nav = navegables(cont), i = nav.indexOf(el);
+    if (i >= 0 && i + 1 < nav.length) marcar(nav[i + 1]); else el.blur();
+  }
+  // las pantallas y las ventanas
+  function teclasPantalla(ev, cont, esModal) {
+    const k = ev.code, act = k === "Enter" || k === "NumpadEnter" || k === "Space", n = digito(ev);
+    const enJuego = s && ui.pantalla === "juego" && s.fase !== "fin";
+    if (k === "Escape") {
+      ev.preventDefault();
+      if (esModal) cerrarModal(); else if (s && ui.pantalla === "juego") ACC.menu();
+      return;
+    }
+    if (k === "KeyH" || ev.key === "?") { ev.preventDefault(); if (esModal && modal.dataset.que === "ayuda") cerrarModal(); else ACC.ayuda(); return; }
+    if (k === "KeyR" && (esModal ? modal.dataset.que === "recuerdo" : enJuego && s.fase === "amanecer")) { ev.preventDefault(); if (esModal) cerrarModal(); else ACC.recuerdo(); return; }
+    if (k === "KeyT" && s && s.conTretas && (esModal ? modal.dataset.que === "tretas" : enJuego)) { ev.preventDefault(); if (esModal) cerrarModal(); else ACC.tretas(); return; }
+    const nav = navegables(cont);
+    // en una ventana que solo tiene «Cerrar», las flechas leen hacia abajo
+    if (esModal && nav.length <= 1 && (ARRIBA.includes(k) || ABAJO.includes(k))) { ev.preventDefault(); cont.scrollBy({ top: ARRIBA.includes(k) ? -90 : 90 }); return; }
+    if (esModal && (k === "PageUp" || k === "PageDown")) { ev.preventDefault(); cont.scrollBy({ top: (k === "PageUp" ? -0.9 : 0.9) * cont.clientHeight }); return; }
+    if (ARRIBA.includes(k) || ABAJO.includes(k)) { ev.preventDefault(); navegar(cont, ABAJO.includes(k) ? 1 : -1); return; }
+    if (act) {
+      const el = document.activeElement;
+      if (el && cont.contains(el) && /^(BUTTON|SUMMARY)$/.test(el.tagName)) { ev.preventDefault(); activar(el); return; }
+      if (k === "Space") return; // sin nada marcado, Espacio baja la página
+      ev.preventDefault();
+      const bs = botonesDe(cont);
+      if (bs.length === 1) activar(bs[0]); else navegar(cont, 1);
+      return;
+    }
+    if (n != null) { const el = cont.querySelector(`[data-kb="${n}"]`); if (el) { ev.preventDefault(); marcar(el); activar(el); } }
+  }
+  // el mapa: un cursor que va con las flechas al sitio más cercano en esa dirección
+  const DIR_MAPA = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
+  function sitioHacia(desde, dx, dy) {
+    const [x0, y0] = M.POS[desde];
+    let mejor = null;
+    for (const [id, [x, y]] of Object.entries(M.POS)) {
+      if (id === desde) continue;
+      const vx = x - x0, vy = y - y0, delante = vx * dx + vy * dy;
+      if (delante <= 0) continue;
+      const nota = delante + 2 * Math.abs(vx * dy - vy * dx);
+      if (!mejor || nota < mejor.nota) mejor = { id, nota };
+    }
+    return mejor ? mejor.id : desde;
+  }
+  function teclasMapa(ev) {
     const k = ev.code;
+    if (k === "KeyM" || k === "Escape") { ev.preventDefault(); ACC.mapa(); guardar(); pintar(); return; }
+    if (ui.viajando) return;
+    if (DIR_MAPA[k]) {
+      ev.preventDefault();
+      ui.mapaTeclado = true;
+      ui.mapaCur = sitioHacia(ui.mapaCur || s.lugar, ...DIR_MAPA[k]);
+      ui.mapaSel = ui.mapaCur;
+      pintarMapa();
+      return;
+    }
+    if (k === "Enter" || k === "NumpadEnter" || k === "Space") {
+      ev.preventDefault();
+      if (!listo()) return;
+      const fin = ui.ruta[ui.ruta.length - 1];
+      if (ui.ruta.length && (!ui.mapaCur || ui.mapaCur === fin)) viajar();
+      else if (ui.mapaCur) tocarMapa(ui.mapaCur);
+      return;
+    }
+    if (k === "Backspace" || k === "Delete") { ev.preventDefault(); ui.ruta = []; pintarMapa(); }
+  }
+  // el día, en la escena
+  function teclasDia(ev) {
+    const k = ev.code, act = k === "Enter" || k === "NumpadEnter" || k === "Space", n = digito(ev);
+    if (ui.mapa) { teclasMapa(ev); return; }
+    if (k === "Escape") {
+      ev.preventDefault();
+      if (ui.menu || ui.sitio) { ui.menu = false; ui.sitio = null; pintar(); } else ACC.menu();
+      return;
+    }
+    if (k === "KeyH" || ev.key === "?") { ev.preventDefault(); ACC.ayuda(); return; }
+    // el menú de lo que puedes hacer: se recorre con ↑/↓ (o W/S) y se hace con Intro, o con el número
+    const cont = ui.menu && s.fase === "dia" ? capa.querySelector(".j-menu") : null;
+    if (cont) {
+      if (ARRIBA.includes(k) || ABAJO.includes(k)) { ev.preventDefault(); navegar(cont, ABAJO.includes(k) ? 1 : -1); return; }
+      if (MOV[k]) { ev.preventDefault(); return; }
+      if (act) {
+        ev.preventDefault();
+        const el = document.activeElement;
+        if (el && cont.contains(el) && el.classList.contains("j-op")) activar(el); else navegar(cont, 1);
+        return;
+      }
+      if (n != null) {
+        ev.preventDefault();
+        const it = (menuAcciones.items || [])[(n || 10) - 1];
+        if (it && it.ok && listo()) { ACC.op({ id: it.id }); if (it.id === "mirar") pintar(); }
+        return;
+      }
+    }
+    // lo que sabes del sitio: Intro o Espacio lo cierran
+    if (ui.sitio && act) { ev.preventDefault(); ui.sitio = null; pintar(); return; }
     if (MOV[k]) { teclas[MOV[k]] = true; ev.preventDefault(); return; }
-    if (!modal.hidden) { if (k === "Escape" || k === "KeyR" || k === "KeyT") { cerrarModal(); ev.preventDefault(); } return; }
-    if (!s) return;
-    if (s.fase === "amanecer" && ui.pantalla === "juego" && (k === "Enter" || k === "Space")) { ACC.empezarDia(); guardar(); pintar(); ev.preventDefault(); return; }
-    if (!enDia()) return;
-    if (k === "ArrowUp" || k === "KeyW") { puertaDelante(); ev.preventDefault(); return; }
-    if (k === "Escape") { if (ui.mapa) { ui.mapa = false; ui.ruta = []; } ui.menu = false; ui.sitio = null; pintar(); return; }
-    if (s.fase === "resultado") { if (k === "Enter" || k === "Space" || k === "KeyE") { seguirResultado(); guardar(); pintar(); ev.preventDefault(); } return; }
+    if (ARRIBA.includes(k)) { puertaDelante(); ev.preventDefault(); return; }
+    if (s.fase === "resultado") { if (act || k === "KeyE") { ev.preventDefault(); if (listo()) { seguirResultado(); guardar(); pintar(); } } return; }
     if (k === "KeyM") { ACC.mapa(); guardar(); pintar(); return; }
-    if (ui.mapa) { if (k === "Enter" && ui.ruta.length) viajar(); return; }
     if (k === "KeyR") { ACC.recuerdo(); return; }
     if (k === "KeyT") { ACC.tretas(); return; }
-    if (k === "KeyE") { ACC.menuAcc(); pintar(); return; }
-    if (ui.menu && /^Digit[1-9]$/.test(k)) { const it = (menuAcciones.items || [])[+k.slice(5) - 1]; if (it && it.ok) { ACC.op({ id: it.id }); if (it.id === "mirar") pintar(); } }
+    if (k === "KeyE" || act) {
+      ev.preventDefault();
+      if (!listo() && act) return;
+      const abre = !ui.menu;
+      ACC.menuAcc(); pintar();
+      // abierto con el teclado, la primera opción que se puede hacer va marcada
+      if (abre && ui.menu) { ui.kbListo = performance.now() + 200; const op = capa.querySelector(".j-op:not(:disabled)"); if (op) op.focus({ preventScroll: true }); }
+    }
+  }
+  window.addEventListener("keydown", (ev) => {
+    const t = ev.target;
+    if (esCampo(t)) {
+      if (ev.code === "Escape" || (ev.code === "Enter" && t.tagName === "INPUT")) { ev.preventDefault(); salirDeCampo(t); }
+      return;
+    }
+    // dejar la tecla pulsada no repite lo que se hace (sí lo de andar y moverse por los menús)
+    if (ev.repeat && !MOV[ev.code] && !ARRIBA.includes(ev.code) && !ABAJO.includes(ev.code)) { if (/Enter|Space/.test(ev.code)) ev.preventDefault(); return; }
+    if (!modal.hidden) { teclasPantalla(ev, modal.querySelector(".modal-in") || modal, true); return; }
+    if (!enDia()) { teclasPantalla(ev, app.querySelector(".wrap") || app, false); return; }
+    teclasDia(ev);
   });
-  window.addEventListener("keyup", (ev) => { if (MOV[ev.code]) { teclas[MOV[ev.code]] = false; if (!teclas.izq && !teclas.der) ui.soltar = false; } });
+  window.addEventListener("keyup", (ev) => {
+    if (MOV[ev.code]) { teclas[MOV[ev.code]] = false; if (!teclas.izq && !teclas.der) ui.soltar = false; }
+    // Espacio no pulsa el botón por su cuenta: ya lo ha hecho el keydown
+    if (ev.code === "Space" && ev.target && /^(BUTTON|SUMMARY)$/.test(ev.target.tagName)) ev.preventDefault();
+  });
   window.addEventListener("blur", () => { teclas.izq = teclas.der = false; });
 
   pintar();

@@ -130,7 +130,7 @@ window.LV_MAPA = (function () {
   }
 
   // ------------------------------------------------------------------ el plano
-  // o: { ruta: [sitios], marca: sitio donde dibujarte (por defecto, donde estás) }
+  // o: { ruta: [sitios], marca: sitio donde dibujarte (por defecto, donde estás), cursor: sitio marcado con el teclado }
   function svg(s, o) {
     o = o || {};
     const f = franjaAct(s), d = E.dia(s);
@@ -158,7 +158,10 @@ window.LV_MAPA = (function () {
       const aqui = id === s.lugar;
       const fin = ruta.length && id === ruta[ruta.length - 1];
       g += `<g class="sitio${v ? "" : " sin-ver"}" data-m-lugar="${id}"><rect class="toque" x="${x - 58}" y="${y - 66}" width="116" height="104" rx="10"/>${edificio(id, x, y)}`;
-      g += `<ellipse class="escenario${aqui ? " aqui" : fin ? " sel" : enRuta.has(id) ? " vecino" : ""}" cx="${x}" cy="${y + 4}" rx="56" ry="20"/></g>`;
+      g += `<ellipse class="escenario${aqui ? " aqui" : fin ? " sel" : enRuta.has(id) ? " vecino" : ""}" cx="${x}" cy="${y + 4}" rx="56" ry="20"/>`;
+      // el sitio que marcas con las flechas (juego 2D)
+      if (o.cursor === id) g += `<rect class="m-cursor" x="${x - 62}" y="${y - 70}" width="124" height="112" rx="12"/>`;
+      g += `</g>`;
       let p = "";
       if (L[id].trabajo && v && v.trabajo) p += G(x - 54, y - 22, capataz(x - 54, y - 22));
       if (id === "plaza" && E.franjasHurto(s, id, s.dia).includes(f)) p += puesto(x + 34, y - 14) + puesto(x + 50, y - 6) + puesto(x - 50, y - 12);
@@ -175,7 +178,7 @@ window.LV_MAPA = (function () {
       else if (ult && ult.lugar === id && !(aqui && s.t < E.FIN)) figs += `<g opacity="${ult.op}">${G(x + 24, y + 6, ronda(x + 24, y + 6))}</g>`;
       // con la presión: el guarda (G), los diputados (D) y el Estudio (E), con su hora; relleno, si es ahora (lo pregonaron)
       if (s.conPresion && E.cierresActivos) E.cierresActivos(s).filter((c) => c.lugar === id).forEach((c, i) => {
-        const ya = s.t < E.FIN && c.f === f, x0 = x + 42 + i * 22, y0 = y - 22;
+        const ya = s.t < E.FIN && c.f === f, x0 = x + 42 + i * 32, y0 = y - 22;
         const letra = c.tipo === "puerta" ? "G" : c.tipo === "estudio" ? "E" : "D";
         const hora = ({ 0: "prima", 1: "tercia", 2: "sexta", 3: "nona", 4: "vísp.", 5: "compl." })[c.f];
         figs += `<rect x="${x0}" y="${y0}" width="17" height="17" rx="3" fill="${ya ? "var(--bad)" : "var(--surface)"}" stroke="var(--bad)" stroke-width="1.4"/><text x="${x0 + 8.5}" y="${y0 + 13}" font-size="12" fill="${ya ? "#fff" : "var(--bad)"}" text-anchor="middle" font-weight="700">${letra}</text><text x="${x0 + 8.5}" y="${y0 + 28}" font-size="10" font-weight="700" fill="var(--bad)" text-anchor="middle" paint-order="stroke" stroke="var(--surface)" stroke-width="3">${hora}</text>`;

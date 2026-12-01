@@ -172,7 +172,27 @@ De la ribera a la catedral por las salidas son unos 4,5 segundos con la tecla pu
 
 Mi previsión: en las escenas pequeñas y en el camino de la ribera a la puerta, andar será trámite y se usará el mapa. En la plaza y la Rúa, andar es mirar las primeras veces y trámite cuando ya sabes qué hay. La impresión de Sergio del 26-nov va en esa línea.
 
-**Cuántas veces se usa el mapa** (los informes de Sergio). Con las escenas largas (26-nov, 1545 y 1553 sin tretas): 97 de 164 pasos con el mapa, en viajes de 1,8 pasos de media, y el mapa abierto 81 veces; Recuerdos, 9. Con las escenas cortas (30-nov, 1545 con tretas y presión): 13 de 85 pasos con el mapa y 10 aperturas; Recuerdos, 1. Acortar hizo que se ande por las salidas; a cambio, lo que solo estaba en el mapa (G, D y E con su hora) casi no se veía, y por eso el 1-dic los cierres pasan también a la escena y a la barra.
+**Cuántas veces se usa el mapa** (los informes de Sergio). Con las escenas largas (26-nov, 1545 y 1553 sin tretas): 97 de 164 pasos con el mapa, en viajes de 1,8 pasos de media, y el mapa abierto 81 veces; Recuerdos, 9. Con las escenas cortas (30-nov, 1545 con tretas y presión): 13 de 85 pasos con el mapa y 10 aperturas; Recuerdos, 1. Acortar hizo que se ande por las salidas; a cambio, lo que solo estaba en el mapa (G, D y E con su hora) casi no se veía, y por eso el 1-dic los cierres pasan también a la escena y a la barra. Lain (1-dic, abajo): 71 pasos, todos por las salidas, y el mapa abierto 21 veces sin viajar nunca con él; Recuerdos, 0.
+
+## El informe de Lain (1-dic, g4)
+
+El primer informe del 2D de alguien que no es Sergio. Un verano de 1545 sin nada activado (semilla 69023371). Llega a la siega con 3 de cuerpo (la hoz le toca en la tirada de la mitad) y dos detenciones. Su pregunta: «Las dos veces que me han pillado ha sido en la catedral y no entiendo muy bien por qué, porque no estaba pidiendo, y otras veces he ido a la catedral y estaba la ronda y no me han detenido».
+
+**Por qué** (repasado en la crónica):
+- Ese verano la costumbre de la ronda por la mañana era la Catedral: estuvo allí a prima los diez días y a tercia casi todos. Y desde la Puerta del Río la única entrada a la ciudad es la Catedral (`CAMINOS`). Cada mañana que durmió en la ribera, entrar era meterse donde estaba la ronda.
+- Llegar adonde está la ronda es una tirada: 1 de cada 4 si no te conoce y 1 de cada 3 si te conoce. Estar quieto cuando llega no lo es: no te para nunca. Llegó 10 veces adonde estaba (6 en la Catedral) y le pararon 3; la vio llegar estando quieto 7 veces y no le pasó nada.
+- La primera parada (día 2, en la Catedral a prima) le echó y le fichó; el resultado lo decía («Ya te conoce la cara. Si vuelve a pararte, te lleva a la cárcel»). Desde ahí, cada parada era cárcel: el día 5 a tercia (la costumbre de la mañana) y el día 7 a vísperas, cuando la ronda ya le había aprendido la costumbre de pedir en la Catedral a vísperas (pidió allí los días 1 y 3).
+- Tiene razón en que no estaba pidiendo: las dos detenciones son por llegar, no por pedir.
+
+**Lo que dicen los bots de eso** (3.000 veranos por bot, partidos según dónde pasa la ronda la mañana, que es la Catedral un tercio de los veranos): el veterano tiene 0,65 detenciones por partida en la Catedral por la mañana cuando la costumbre es la Catedral, frente a 0,15 cuando es la Plaza o San Martín, y 1,44 detenciones en total frente a 0,86; llega a la siega lo mismo (53 % frente a 51-56 %), porque lo compensa comiendo mejor. El novato, que no lo lee, llega el 30 % frente al 43-45 %. Es el problema de «La Puerta» del 30-oct (un paso obligado donde se juega casi todo el riesgo), que pasó de la Puerta a la Catedral cuando las costumbres empezaron a cambiar por verano (j0.9). Había salidas: dormir dentro o entrar por la orilla y la Puerta de San Pablo (un paso más); el día 1 lo hizo.
+
+**Valoración de Claude:** la regla (llegar te expone; quieto, no; y es una tirada) se aprende en el juguete por «Antes de actuar» y la ayuda. En el 2D el momento de riesgo es cruzar una salida, y el letrero de la salida solo dice «Catedral · 2 ratos»: lo que sabes de la ronda en ese sitio no está ahí. Desde su silla, entrar en la Catedral era una moneda al aire. La había visto allí por la mañana nueve veces, así que la información la tenía; no la tenía donde decide.
+
+**Más del informe:**
+- Es el primero que usa las obras: preguntó dos veces y le cogieron el día 9.
+- El día 10 no entró en la ciudad ni comió, y bajó de 5 a 3 de cuerpo: con 5 tenía la hoz segura y con 3 se la jugó a la mitad. Es el último día de siempre (Sergio hizo lo mismo).
+- El 21 % del tiempo, esperando o acabando el día antes (los días 4 y 6 lo dio por acabado a tercia y a vísperas).
+- Se acercó mucho a la gente y a las salidas (180 y 189 veces) y abrió el menú 34 veces para 21 acciones.
 
 ## Qué falta
 

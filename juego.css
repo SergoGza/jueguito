@@ -89,3 +89,15 @@ kbd { font: 600 0.72em system-ui, sans-serif; border: 1px solid var(--line); bor
 @media (orientation: portrait) and (max-width: 600px) {
   #marco::after { content: "Mejor con el móvil en horizontal"; position: absolute; left: 0; right: 0; top: 12px; text-align: center; color: #f3e9d3; font-size: 0.9rem; pointer-events: none; }
 }
+
+/* (1-dic) los cierres de hoy, en la barra, y la llave en el resultado cuando te echan */
+.h-cierres { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.h-cierres > small { font-size: 0.66rem; color: var(--muted); margin-right: 2px; }
+.h-cierres .ci { font-size: 0.78rem; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--bad); color: var(--bad); background: var(--surface); white-space: nowrap; }
+.h-cierres .ci b { margin-right: 4px; }
+.h-cierres .ci.aqui { background: var(--bad-bg); font-weight: 700; border-width: 2px; }
+.h-cierres .ci.aqui.ahora { background: var(--bad); color: #fff; }
+.h-cierres .ci.llave { border-color: var(--good); color: var(--good); background: var(--surface); }
+.h-cierres .ci.pasada { opacity: 0.45; }
+.j-llave { border-top: 1px dashed var(--line); padding-top: 6px; font-weight: 600; }
+@media (max-height: 520px) { .h-cierres > small { display: none; } .h-cierres .ci { font-size: 0.7rem; padding: 0 5px; } }

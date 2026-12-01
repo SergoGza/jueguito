@@ -1,6 +1,6 @@
 # Juego 2D con moñigotes (rama `claude/juego2d`)
 
-25 de noviembre de 2026. Prototipo de videojuego pedido por Sergio, con lo que decidió ese día en `claude/videojuego-escenas.md`: Salamanca en escenas de perfil unidas por salidas, y un mapa para ir lejos. Qué se quiere probar: si funciona como videojuego y si se entiende sin leer texto en cada turno. No cambia ninguna regla. Sale de `claude/vista`. El 26-nov, a petición de Sergio, se le juntó la rama `claude/tretas` tal como quedó el 25-nov: las tretas, la presión (los cierres) y el relevo A (apartado «Tretas y presión»).
+25 de noviembre de 2026. Prototipo de videojuego pedido por Sergio, con lo que decidió ese día en `claude/videojuego-escenas.md`: Salamanca en escenas de perfil unidas por salidas, y un mapa para ir lejos. Qué se quiere probar: si funciona como videojuego y si se entiende sin leer texto en cada turno. No cambia ninguna regla. Sale de `claude/vista`. El 26-nov, a petición de Sergio, se le juntó la rama `claude/tretas` tal como quedó el 25-nov: las tretas, la presión (los cierres) y el relevo A (apartado «Tretas y presión»). El 1-dic, tras su partida con tretas y presión, señales más visibles para los cierres y para lo que se usa (apartado «Señales en pantalla»).
 
 **Para jugar (en el ordenador):** https://raw.githack.com/SergoGza/jueguito/claude/juego2d/juego.html. Con `?semilla=N` la partida sale siempre igual.
 
@@ -78,6 +78,23 @@ Los botones «Activar tretas» y «Activar presión» del inicio, como en el jug
   - cruzarte con la ronda sin que te pare.
 - **Las pantallas** son las de la rama: el amanecer (el pregón de lo catalogado, los cierres nuevos y los que se mueven, la cita, el Corpus con la ronda de todo el día, despertar tras el mesón), la noche (la posada, la ropa robada, quien ofrece una treta, quedar para el muerto), el relevo A, el final con las tretas usadas y su pregunta, la ayuda, Recuerdos y el informe.
 
+## Señales en pantalla (1-dic)
+
+Sergio jugó el 30-nov una cadena con tretas y presión y no compró ninguna llave: se le olvidaron. Pidió «alguna señal más visible en la pantalla» y hacer «más atractivo y más diferenciador lo que es interactuable de lo que no» [Sergio, 1-dic]. Montado [Claude, 1-dic, sin revisar]; las reglas no cambian:
+
+- **Lo que se usa con E lleva un rótulo dorado encima y un corro de luz en el suelo:** quien vende («E · comprar»), la panadera («E · comprar pan»), la ventera («E · vender pan»), el mesón («E · dormir aquí»), el capataz («E · trabajo») y los puestos con hurtar («E · hurtar»). En gris si ahora no te llega (no tienes con qué, no te da tiempo). El rótulo va por encima de la luz de la franja, como el HUD. La demás gente no lleva nada: a ella se le pide desde el menú.
+- **E junto a algo que se usa** (o un clic encima) abre el menú con lo suyo primero, y la previsión de abajo es lo que dice quien vende (para qué sirve).
+- **Las llaves se llaman por lo que compras** («Comprar la ropa buena», «Comprar la carta», «Comprar el manteo»), con «· la llave del guarda», «· la llave de los diputados» o «· la llave del Estudio». Antes el menú decía «Comprar el pobre vergonzante». Lo mismo al acercarte a quien vende.
+- **Los cierres, todo el día en su sitio:** fuera de su hora, la garita del guarda junto al arco o la mesa con el libro de los diputados y del Estudio, con un rótulo («D · Diputados a nona · sin la carta»); al acercarte, a qué hora vienen, qué hacen y su llave (quién la vende, dónde, cuándo y por cuánto). A su hora, ellos delante, con un corro rojo y el rótulo en rojo lleno (en verde si llevas la llave).
+- **La barra de arriba lleva los cierres de hoy:** «hoy · E Escuelas · tercia · D Rúa · nona · G Puerta · completas». Con borde grueso el del sitio donde estás; en rojo lleno si es aquí y ahora; en verde con ✓ si llevas su llave; apagados los que ya pasaron. Al pasar el ratón, su llave.
+- **Al llegar a un sitio que hoy cierra alguien** (ahora o más tarde) y sin su llave, un aviso arriba unos segundos con lo mismo. Una vez al día por sitio, y otra si llegas cuando ya están.
+- **El menú marca «Pedir aquí» y las tretas** si te van a echar, como marca la ronda: «· ¡te echan los diputados!» o «(llegan a nona)», en rojo, y la línea del cierre va la primera en la previsión. Antes solo estaba, la última, en la previsión.
+- **Cuando te echan** los diputados o los del Estudio, o el guarda no te deja pasar, se añade su llave y dónde se compra.
+- **«Tus tretas» (T)** tiene un apartado «Las llaves»: cada cierre de hoy, con su sitio, su hora y su llave.
+- **La ayuda** dice qué son los rótulos dorados y los rojos.
+
+Lo que decidí yo: los colores (dorado lo que se usa, rojo lo que cierra, verde si tienes la llave), la garita y la mesa como sitio de los cierres, que el aviso salga una vez al día por sitio, y que el rótulo de lo que se usa desaparezca cuando estás al lado (lo tapa lo que dice). No he atenuado a la gente que no se usa: con Phaser, un muñeco medio transparente se transparenta por dentro (los brazos sobre el cuerpo); si hace falta, se le pinta con colores más apagados. La versión del informe pasa a «g3».
+
 ### Lo que decidió Claude al juntarlo [Claude, 26-nov, sin revisar]
 
 - **Dónde se pone cada uno y cómo va vestido**, para que se distinga sin leer.
@@ -89,7 +106,7 @@ Los botones «Activar tretas» y «Activar presión» del inicio, como en el jug
   - el que vende, qué y por cuánto;
   - el mesón;
   - la panadera y la ventera.
-- **Se ven a su hora, no antes.** El guarda, los diputados y el Estudio solo están en la escena a su hora; antes, solo en el mapa y en el aviso al pedir. Los que venden, a las horas en que venden.
+- **Se ven a su hora, no antes.** El guarda, los diputados y el Estudio solo están en la escena a su hora; antes, solo en el mapa y en el aviso al pedir. Los que venden, a las horas en que venden. (Cambiado el 1-dic: ahora su sitio se ve todo el día, con la hora; apartado «Señales en pantalla».)
 - **El muerto fingido** se hace desde el menú con el tuyo que quedó; en la escena el tuyo no se dibuja tendido.
 - **Las ventanas de la noche de los tuyos que no estaban contigo** ya no salen vacías.
 - **El menú ya no tiene la transformación de centrado.** Con muchas opciones salía un recuadro negro encima en Chrome sin pantalla; ahora puede ocupar casi toda la altura.
@@ -116,6 +133,7 @@ Los botones «Activar tretas» y «Activar presión» del inicio, como en el jug
   - dos sin los botones, que dan lo mismo que antes.
   
   Ningún error. El bot al azar casi no llega a usar tretas por sí solo, así que en la mitad se le dieron al empezar (es una prueba de pantalla, no de reglas).
+- **El 1-dic, las señales:** con dos semillas, llevadas hasta los tres cierres, cada cierre fuera de su hora y a su hora, la barra, el menú con pedir marcado, el resultado con la llave y el aviso al llegar; y quien vende, la panadera, la ventera, el mesón y el capataz con E al lado (lo suyo sale primero). Miradas las capturas a 1280 × 800 y a 844 × 390. Cinco partidas al azar con tretas y presión, sin errores.
 - **No he jugado yo con el teclado:** lo que digo del andar sale de los anchos de las escenas y de los bots, no de haberlo sentido.
 
 ## Cuánto se anda (valoración de Claude)
@@ -137,7 +155,7 @@ De la ribera a la catedral por las salidas son unos 4,5 segundos con la tecla pu
 
 Mi previsión: en las escenas pequeñas y en el camino de la ribera a la puerta, andar será trámite y se usará el mapa. En la plaza y la Rúa, andar es mirar las primeras veces y trámite cuando ya sabes qué hay. La impresión de Sergio del 26-nov va en esa línea.
 
-**Cuántas veces se usa el mapa.** No lo sé: en mis pruebas lo decidía un guion al azar. Lo dirá el informe de la primera partida de Sergio, con los viajes, los pasos con el mapa frente a los de las salidas, y los segundos y píxeles andados.
+**Cuántas veces se usa el mapa** (los informes de Sergio). Con las escenas largas (26-nov, 1545 y 1553 sin tretas): 97 de 164 pasos con el mapa, en viajes de 1,8 pasos de media, y el mapa abierto 81 veces; Recuerdos, 9. Con las escenas cortas (30-nov, 1545 con tretas y presión): 13 de 85 pasos con el mapa y 10 aperturas; Recuerdos, 1. Acortar hizo que se ande por las salidas; a cambio, lo que solo estaba en el mapa (G, D y E con su hora) casi no se veía, y por eso el 1-dic los cierres pasan también a la escena y a la barra.
 
 ## Qué falta
 
@@ -157,6 +175,7 @@ Mi previsión: en las escenas pequeñas y en el camino de la ribera a la puerta,
 5. **Si el viaje del mapa que para al ver a la ronda se entiende**, o se siente como un corte.
 6. **En la plaza y la Rúa**, si andar es mirar o es trámite.
 7. **Con tretas y presión:** si encuentras a quien vende y entiendes para qué sirve cada llave antes de comprarla, si ves a tiempo al guarda y a los diputados (en el mapa, con su hora) y si compras alguna llave. Es lo que dijiste que decidiría si la presión se queda.
+8. **Las señales del 1-dic:** si el dorado y el rojo se distinguen sin leer, si la barra de cierres se mira, si el aviso al llegar ayuda o molesta, y si con todo eso te acuerdas de las llaves. El informe cuenta cuántas veces abres el menú junto a algo que se usa y cuántos avisos de cierre salen.
 
 ## Cómo probarlo con alguien que no conoce el juego
 

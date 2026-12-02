@@ -225,7 +225,20 @@ Semilla 669252767. 1545 con los tuyos y nada más, jugado justo después del ant
 
 **Lo que dicen los bots de la Catedral por la mañana para los tuyos** (3.000 veranos; el jugador se queda en la ribera y cena siempre, así que lo que les pasa es cosa suya y de la ronda): cuando la ronda pasa la mañana en la Catedral, a Pedro lo destierran el 23 % de los veranos (1,5 detenciones de media); cuando la pasa en la plaza o en San Martín, el 5-8 % (0,7-0,8 detenciones). A Catalina, el 35 % frente al 23-26 %. Script en `/tmp/vt/tuyos-catedral.js` (fuera del repositorio).
 
-**Valoración de Claude:** es la tercera partida de alguien de fuera y la segunda en un verano de Catedral por la mañana; en las dos se juega casi todo ahí. Y hay una espiral: la cárcel te suelta en la Puerta del Río, fichado, sin pan y con menos cuerpo, al lado del sitio donde la ronda pasa la mañana. De las cuatro paradas, dos se podían leer con lo que ya sabía (la ronda seguía en la Catedral a tercia; el Corpus en la Rúa, que solo lo dice el amanecer y en el día ya no se ve), una era la primera vez y la última fue desesperación.
+**Valoración de Claude (tercer informe):** es la tercera partida de alguien de fuera y la segunda en un verano de Catedral por la mañana; en las dos se juega casi todo ahí. Y hay una espiral: la cárcel te suelta en la Puerta del Río, fichado, sin pan y con menos cuerpo, al lado del sitio donde la ronda pasa la mañana. De las cuatro paradas, dos se podían leer con lo que ya sabía (la ronda seguía en la Catedral a tercia; el Corpus en la Rúa, que solo lo dice el amanecer y en el día ya no se ve), una era la primera vez y la última fue desesperación.
+
+## Un amigo que lo dejó (2-dic, audio)
+
+Un amigo de Sergio le mandó un audio de tres minutos y medio después de jugar dos partidas. Sin informe. Es el primero que lo deja. Lo que dice (transcrito con Whisper y resumido):
+
+- **Empezó leyendo «Cómo se juega» y no la terminó**: no le gustaba cómo está escrito, «como en la antigüedad»; si te gusta ese rollo bien, pero lo ve para un público muy concreto. La ayuda tiene unas 1.070 palabras sin nada activado y 2.400 con todo.
+- **Se perdía entre los sitios:** sales por la izquierda, apareces por la derecha, y no sabía si estaba en el mismo sitio o en otro.
+- **No entendía cuándo pedir y cuándo no.** «Te suelta muy rápido en la jungla»: pide que el juego te enseñe poco a poco al principio, en vez de darlo todo de primeras.
+- **Primera partida:** intentó sacar pan, le pillaron y murió la segunda noche.
+- **Segunda partida, «más en serio»:** cambió pan por una blanca sin saber qué era («seguro que vale más»), consiguió la ropa buena, pidió con ella, cenó media ración y murió. No entendió por qué: creía que estaba jugando bien. Jugó, por tanto, con las tretas activadas.
+- **Su conclusión:** si no te sabes las mecánicas no te enteras de nada, no te diviertes y lo cierras.
+
+**Valoración de Claude:** el prototipo quería probar si el juego se entiende sin leer texto en cada turno. Con las tres personas de fuera que lo han jugado (Laín tres veces y este amigo), no: ninguna entiende las reglas del núcleo (cuándo te para la ronda, el hambre y el cuerpo), y una lo deja. La pantalla de inicio enseña seis interruptores de prueba a quien llega por primera vez; la ayuda es el único sitio donde están las reglas, y es larga; y la muerte por hambre no avisa (con 1 de cuerpo, media ración es morir, y la noche solo dice «−1 de cuerpo»).
 
 ## La partida de Sergio con las señales (2-dic, g4)
 

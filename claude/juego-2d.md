@@ -211,6 +211,22 @@ Semilla 972405347. 1545 con la llaga activada y nada más; no se la hizo. Llega 
 
 **Más del informe:** otra vez trabajó en las obras (los días 9 y 10, después de dormir dentro, y le cogieron los dos); todo andando (88 pasos por las salidas, ninguno con el mapa); el día 5 lo dio por acabado a nona (16 ratos esperando); esta vez no pasó los últimos días en la orilla.
 
+## El tercer informe de Laín (2-dic, g4)
+
+Semilla 669252767. 1545 con los tuyos y nada más, jugado justo después del anterior (sin haber leído la respuesta). Desterrado el día 5, con 1 de cuerpo; Pedro, desterrado el mismo día. La encuesta, vacía. Ese verano la ronda pasaba la mañana y las vísperas en la Catedral (como en su primera partida) y cerraba la Puerta del Río.
+
+**La cadena de detenciones** (repasado en la crónica):
+- Día 1: al entrar en la Catedral a tercia, la ronda le echa y le queda la cara.
+- Día 3: entra en la Catedral a prima con la ronda delante (no le para), no le cogen en las obras, va a la Rúa y vuelve a la Catedral a tercia, donde seguía la ronda: detención.
+- Día 4, Corpus: el amanecer dice por dónde va la ronda todo el día (tercia, sexta y nona en la Rúa). Pide en la plaza a tercia y después se va a pedir a la Rúa a sexta; ese rato la ronda estaba en la calle de San Pablo por un desvío, pero a nona vuelve a la Rúa y le ve con la mano tendida: segunda detención y azotes (de 4 a 2 de cuerpo).
+- Día 5: le sueltan en la Puerta del Río con 2 de cuerpo y sin pan. La única entrada es la Catedral, donde está la ronda; entra, no le para, y pide con la ronda delante: tercera detención y destierro. Sin comer esa noche se moría; pedir delante de la ronda era la mitad de las veces la cárcel.
+
+**Los tuyos no llegaron a salir:** durmió en portales y en la cárcel, nunca en la ribera; ninguna noche con ellos y nada contado.
+
+**Lo que dicen los bots de la Catedral por la mañana para los tuyos** (3.000 veranos; el jugador se queda en la ribera y cena siempre, así que lo que les pasa es cosa suya y de la ronda): cuando la ronda pasa la mañana en la Catedral, a Pedro lo destierran el 23 % de los veranos (1,5 detenciones de media); cuando la pasa en la plaza o en San Martín, el 5-8 % (0,7-0,8 detenciones). A Catalina, el 35 % frente al 23-26 %. Script en `/tmp/vt/tuyos-catedral.js` (fuera del repositorio).
+
+**Valoración de Claude:** es la tercera partida de alguien de fuera y la segunda en un verano de Catedral por la mañana; en las dos se juega casi todo ahí. Y hay una espiral: la cárcel te suelta en la Puerta del Río, fichado, sin pan y con menos cuerpo, al lado del sitio donde la ronda pasa la mañana. De las cuatro paradas, dos se podían leer con lo que ya sabía (la ronda seguía en la Catedral a tercia; el Corpus en la Rúa, que solo lo dice el amanecer y en el día ya no se ve), una era la primera vez y la última fue desesperación.
+
 ## La partida de Sergio con las señales (2-dic, g4)
 
 Semilla 911349031. Todo activado menos hurtar: 1545 entero, siega con hoz (con 3 de cuerpo, la tirada de la mitad), ninguna detención; la dejó al empezar 1553. Catalina murió de hambre el día 7; Pedro, a la siega.

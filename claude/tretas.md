@@ -301,3 +301,11 @@ El novato acaba desterrado (83 %); el veterano, de hambre (57 %). Ninguna varian
 | novato | 6 % / 7 % | 9 % / 8 % |
 
 Cambia poco: el que juega bien gana 2-5 puntos y el veterano pierde 2. Se juegan más vidas por cadena (el veterano, de 1,6 a 1,9). Lo que cambia es de dónde sale el resultado: ya no hay días que se resuelven sin jugarlos.
+
+## 12. Después de jugar: la presión se queda (2-dic)
+
+**Las partidas en el juego 2D** (detalle en `claude/juego-2d.md`): el 30-nov, ninguna llave, porque se le olvidaron; el 1-dic, señales más visibles en pantalla; el 2-dic, 1545 entero con todo activado menos hurtar: compró las tres llaves (la ropa buena el día 1, la carta el 4, el hábito el 7), pasó a los diputados una vez con la carta y no usó el hábito.
+
+**Decidido (Sergio, 2-dic):** la presión se queda (cumple el criterio del 25-nov). Que la ropa buena catalogada deje de engañar a la ronda. Y que el juego no avise de que pedir con una treta que es llave (la ropa buena, la carta, el hábito) la acaba quemando también como llave.
+
+**El arreglo** (commit `8a40ec3`, juntado también en `claude/juego2d`): con la ropa buena puesta, la ronda no te paraba al llegar mientras no te conociera, y el código no miraba si estaba catalogada; con mucha gente, además, te tapaba al pedir. Así, lo que dice el apartado 9 (catalogada, «si la ronda te la ve, te detiene») nunca pasaba con la ropa buena. Ahora, catalogada, la ronda te para como a cualquiera y, con ella puesta, te descubre: cárcel por fingidor. Comprobado a mano: 400 llegadas adonde está la ronda con la ropa buena catalogada, 100 paradas, todas por fingidor (antes, ninguna); sin catalogar, ninguna, como antes. A los bots no les cambia nada (el oficio con presión, 600 veranos: las mismas cifras con y sin el arreglo), porque al oficio se la catalogan pocas veces (el 14 % de los veranos, hacia el día 8).

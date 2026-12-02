@@ -811,7 +811,9 @@
     return true;
   }
   const pesaPuesta = (s) => { const t = s.puesta && TT[s.puesta]; return (t && t.puesta && t.puesta.paso) || 0; };
-  const noTeParan = (s) => { const t = s.puesta && TT[s.puesta]; return !!(t && t.puesta && t.puesta.noParan) && !s.conocido && !s.buscado; };
+  // la ropa buena engaña a la ronda mientras no te conozca… y mientras la treta no esté catalogada: si ya se la sabe,
+  // te para como a cualquiera, y con ella puesta te descubre (2-dic, pedido por Sergio)
+  const noTeParan = (s) => { const t = s.puesta && TT[s.puesta]; return !!(t && t.puesta && t.puesta.noParan) && !s.conocido && !s.buscado && !catalogada(s, s.puesta); };
   const esMisa = (s, t) => !!t.misa && !s.misa && s.lugar === t.misa.lugar && s.t < FIN && franja(s.t) === t.misa.f && t.misa.tipos.includes(dia(s).tipo);
   const nombreTuyo = (s, id) => ((s.tuyos || []).find((x) => x.id === id) || {}).nombre || "";
   const conTuyo = (txt, s, id) => String(txt || "").split("{tuyo}").join(nombreTuyo(s, id) || "el otro");
@@ -915,7 +917,7 @@
       }
       if (rr) {
         const e = estado(s, lugar, s.dia, fi);
-        const ver = t.puesta && t.puesta.pillar ? t.puesta.pillar[e.da >= 3 ? 3 : 2] : 1;
+        const ver = t.puesta && t.puesta.pillar && !cat ? t.puesta.pillar[e.da >= 3 ? 3 : 2] : 1; // catalogada, ya no te tapa
         const p = t.sinHuir ? 1 : P.pillarPidiendo[e.da >= 3 ? 3 : 2] * (s.llaga ? LL.pillar : 1) * ver;
         if (tirar(s, `tretaPillar${i}`) < p * len / R.RATOS) { pillado = i === 0 ? "estaba" : "llega"; quien = rr; }
       }

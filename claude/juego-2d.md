@@ -194,6 +194,24 @@ El primer informe del 2D de alguien que no es Sergio. Un verano de 1545 sin nada
 - El 21 % del tiempo, esperando o acabando el día antes (los días 4 y 6 lo dio por acabado a tercia y a vísperas).
 - Se acercó mucho a la gente y a las salidas (180 y 189 veces) y abrió el menú 34 veces para 21 acciones.
 
+Laín dijo además, por mensaje, que acaba el juego dos días antes: si va bien de cuerpo y tiene 4 pedazos, pasa dos veces el día en la orilla y va a la siega.
+
+## La partida de Sergio con las señales (2-dic, g4)
+
+Semilla 911349031. Todo activado menos hurtar: 1545 entero, siega con hoz (con 3 de cuerpo, la tirada de la mitad), ninguna detención; la dejó al empezar 1553. Catalina murió de hambre el día 7; Pedro, a la siega.
+
+**Las señales y las llaves:** compró las tres llaves (la ropa buena el día 1, por 3 pedazos; la carta el día 4, por 2; el hábito el día 7, por 4 blancas). Abrió el menú junto a quien vende 4 veces y junto a la panadera otras 4, y le saltaron 3 avisos de cierre al llegar. Ni los diputados ni el Estudio le echaron nunca. Pero las llaves hicieron poco: la carta le abrió paso una vez (los diputados, el día 9), el hábito no lo usó, y la ropa buena la usó para pedir, se la catalogaron el día 3 y desde entonces no le abría la puerta del guarda; queda quemada para su gente en 1553.
+
+**Lo que dijo:** le gustan las llaves, pero cree que le han obligado un poco a vivir dentro de la ciudad; si llegas al día 9 con buen cuerpo lo tienes medio hecho, haya presión o no; y al final, cuando le empezó a bajar el cuerpo, sintió que tuvo mala suerte.
+
+**Valoración de Claude:**
+- **Vivir dentro:** esta vez la presión no le cerraba la salida. El guarda estaba en la Puerta de San Pablo solo a vísperas y la ronda cerraba la del Río a completas, así que a completas la de San Pablo estaba libre; dos noches durmió en el portal de esa misma puerta. Le convenía quedarse: empieza el día dentro, se ahorra una franja de camino, y de noche la ronda le pilla 1 de cada 12 en un portal tranquilo o 1 de cada 6 donde hay pobres. Nueve noches en portal sin detención salen 1 de cada 3 veces. Lo que preocupa es que la ribera se queda vacía: una noche con los tuyos, ningún pan para ellos, ninguna oferta de tretas, ninguna posada. En 1553, una detención de noche es galeras, y ahí lo dejó.
+- **El día 9:** es real, lo mismo que dijo Laín. En esta partida no le pasó: llegó al día 8 sin pan.
+- **La mala suerte:** los días 8 y 9 pidió seis veces con poca gente, y desde el día 6, con poca gente, la mitad de las veces no dan nada. Lo esperable eran unos 5 pedazos y sacó 1: eso o peor pasa 1 de cada 13 veces. Que solo le quedaran sitios con poca gente fue la ciudad cerrándose: la ronda se había aprendido que pedía en la Rúa a prima y a vísperas, los diputados estaban en la Rúa y la Catedral era de la ronda por la mañana y a vísperas. En lo demás la suerte se compensó: las noches en portal y la hoz con 3 de cuerpo.
+- **Un fallo, encontrado repasando la partida:** la ropa buena catalogada seguía engañando a la ronda. Arreglado el 2-dic (abajo).
+
+**Decidido (Sergio, 2-dic):** la presión se queda; se arregla lo de la ropa buena (en `claude/tretas`, commit `8a40ec3`, y juntado aquí; detalle en `claude/tretas.md`, apartado 12); y el juego no avisa de que pedir con una treta que es llave la acaba quemando también como llave.
+
 ## Qué falta
 
 - **Las tretas y la presión están desde el 26-nov.** Lo de la noche (quien ofrece tretas, la posada, quedar para el muerto) sigue en la pantalla de la noche, en texto. El modo antiguo de la presión, los corchetes por quejas, no tiene muñecos: está apagado en las reglas.

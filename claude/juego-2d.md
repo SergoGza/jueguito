@@ -174,7 +174,7 @@ Mi previsión: en las escenas pequeñas y en el camino de la ribera a la puerta,
 
 **Cuántas veces se usa el mapa** (los informes de Sergio). Con las escenas largas (26-nov, 1545 y 1553 sin tretas): 97 de 164 pasos con el mapa, en viajes de 1,8 pasos de media, y el mapa abierto 81 veces; Recuerdos, 9. Con las escenas cortas (30-nov, 1545 con tretas y presión): 13 de 85 pasos con el mapa y 10 aperturas; Recuerdos, 1. Acortar hizo que se ande por las salidas; a cambio, lo que solo estaba en el mapa (G, D y E con su hora) casi no se veía, y por eso el 1-dic los cierres pasan también a la escena y a la barra. Lain (1-dic, abajo): 71 pasos, todos por las salidas, y el mapa abierto 21 veces sin viajar nunca con él; Recuerdos, 0.
 
-## El informe de Lain (1-dic, g4)
+## El informe de Laín (1-dic, g4)
 
 El primer informe del 2D de alguien que no es Sergio. Un verano de 1545 sin nada activado (semilla 69023371). Llega a la siega con 3 de cuerpo (la hoz le toca en la tirada de la mitad) y dos detenciones. Su pregunta: «Las dos veces que me han pillado ha sido en la catedral y no entiendo muy bien por qué, porque no estaba pidiendo, y otras veces he ido a la catedral y estaba la ronda y no me han detenido».
 
@@ -195,6 +195,21 @@ El primer informe del 2D de alguien que no es Sergio. Un verano de 1545 sin nada
 - Se acercó mucho a la gente y a las salidas (180 y 189 veces) y abrió el menú 34 veces para 21 acciones.
 
 Laín dijo además, por mensaje, que acaba el juego dos días antes: si va bien de cuerpo y tiene 4 pedazos, pasa dos veces el día en la orilla y va a la siega.
+
+## El segundo informe de Laín (2-dic, g4)
+
+Semilla 972405347. 1545 con la llaga activada y nada más; no se la hizo. Llega a la siega con hoz (4 de cuerpo) y dos detenciones. La encuesta, vacía otra vez. Por mensaje: «he jugado ahora con la llaga y no entiendo muy bien lo que es ni he visto ninguna opción»; «sigo sin entender muy bien lo de por qué me para la ronda sin pedir, porque creo que la primera me han parado en la puerta»; «¿es donde te han visto pedir, si vuelves y está la ronda te cogen?».
+
+**La llaga:** durmió cinco noches en la ribera (los días 2, 3, 4, 5 y 10) y las cinco tuvo al viejo y el botón «Hacerte una llaga como la suya», encima de la cena y a la vista sin bajar la pantalla (comprobado en Chrome a 1280×800 y 1366×650). No lo vio como una opción. Es la primera respuesta de alguien que no conoce las reglas a una de las preguntas de la tanda (si el viejo se entiende como invitación): no.
+
+**La ronda** (repasado en la crónica):
+- La primera parada fue el día 3, a completas, en la Puerta de San Pablo: ese verano la ronda cerraba esa puerta, y él iba a salir por ella a esa hora. Le echó y le quedó la cara. El día 4 volvió a salir por allí a la misma hora con la ronda delante y no le paró.
+- La primera detención (día 8) fue de noche, en un portal de la Puerta del Río donde habían pedido otros pobres (fichado, 1 de cada 4). No tiene que ver con haber pedido allí.
+- La segunda (día 9, vísperas, en la Rúa) es la ronda que aprende: pidió en la Catedral a prima y en la Rúa a vísperas los días 7 y 8, y el 9 la ronda le esperaba en los dos sitios a esa hora. En la Catedral no le paró (y le cogieron en las obras con la ronda delante); en la Rúa sí, y como ya le conocía, detención y azotes. Oyó «Sabía que te encontraría aquí».
+
+**Valoración de Claude:** la ronda que aprende funcionó como se diseñó con alguien que no conoce las reglas, y la frase del alguacil le llegó a medias: lo asocia a «donde te han visto pedir», sin lo de la misma hora en dos días. Lo de llegar adonde está la ronda sigue sin entenderlo, como el 1-dic: es la misma propuesta sin respuesta (que el letrero de la salida diga lo que sabes de la ronda en ese sitio). La llaga, con un solo informe, no pide cambios todavía; sí dice que entre las opciones de la cena parece interfaz y no un encuentro.
+
+**Más del informe:** otra vez trabajó en las obras (los días 9 y 10, después de dormir dentro, y le cogieron los dos); todo andando (88 pasos por las salidas, ninguno con el mapa); el día 5 lo dio por acabado a nona (16 ratos esperando); esta vez no pasó los últimos días en la orilla.
 
 ## La partida de Sergio con las señales (2-dic, g4)
 

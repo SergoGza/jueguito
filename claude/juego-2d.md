@@ -1,8 +1,8 @@
 # Juego 2D con moñigotes (rama `claude/juego2d`)
 
-25 de noviembre de 2026. Prototipo de videojuego pedido por Sergio, con lo que decidió ese día en `claude/videojuego-escenas.md`: Salamanca en escenas de perfil unidas por salidas, y un mapa para ir lejos. Qué se quiere probar: si funciona como videojuego y si se entiende sin leer texto en cada turno. No cambia ninguna regla. Sale de `claude/vista`. El 26-nov, a petición de Sergio, se le juntó la rama `claude/tretas` tal como quedó el 25-nov: las tretas, la presión (los cierres) y el relevo A (apartado «Tretas y presión»). El 1-dic, tras su partida con tretas y presión, señales más visibles para los cierres y para lo que se usa (apartado «Señales en pantalla»), y todo jugable con el teclado, también la noche y las demás pantallas (apartado «El teclado»).
+25 de noviembre de 2026. Prototipo de videojuego pedido por Sergio, con lo que decidió ese día en `claude/videojuego-escenas.md`: Salamanca en escenas de perfil unidas por salidas, y un mapa para ir lejos. Qué se quiere probar: si funciona como videojuego y si se entiende sin leer texto en cada turno. No cambia ninguna regla. Sale de `claude/vista`. El 26-nov, a petición de Sergio, se le juntó la rama `claude/tretas` tal como quedó el 25-nov: las tretas, la presión (los cierres) y el relevo A (apartado «Tretas y presión»). El 1-dic, tras su partida con tretas y presión, señales más visibles para los cierres y para lo que se usa (apartado «Señales en pantalla»), y todo jugable con el teclado, también la noche y las demás pantallas (apartado «El teclado»). Desde el 3-dic, lo nuevo del 2D se monta en la rama `claude/textos`, que sale de esta: la primera tanda de textos (`claude/textos-primera-tanda.md`) y, esa noche, los tres arreglos del 2-dic: el cartel del sitio, el cuerpo que avisa y el letrero de la salida con lo que sabes de la ronda (apartado «Los tres arreglos del 2-dic»).
 
-**Para jugar (en el ordenador):** https://raw.githack.com/SergoGza/jueguito/claude/juego2d/juego.html. Con `?semilla=N` la partida sale siempre igual.
+**Para jugar (en el ordenador):** https://raw.githack.com/SergoGza/jueguito/claude/juego2d/juego.html; con los textos y los tres arreglos, https://raw.githack.com/SergoGza/jueguito/claude/textos/juego.html. Con `?semilla=N` la partida sale siempre igual.
 
 ## Qué hay
 
@@ -11,7 +11,7 @@
 - **Las salidas son los caminos de las reglas, ni uno más**:
   - en los extremos sales al llegar al borde;
   - en una puerta al fondo, con W o ↑ delante de ella, o con un clic.
-  - Cada una es un `mover` del motor (2 ratos), con un letrero que dice adónde lleva. Al acercarte: «Plaza · 2 ratos» o «no te da tiempo».
+  - Cada una es un `mover` del motor (2 ratos), con un letrero que dice adónde lleva. Al acercarte: «Plaza · 2 ratos» o «no te da tiempo». Desde el 3-dic (rama `claude/textos`), encima del letrero, lo que sabes de la ronda en ese sitio.
   - Las puertas de la muralla son arcos al fondo.
 - **El menú (E o clic en ti)**: pedir, pedir trabajo, hurtar, esperar, acabar el día y mirar el sitio, con su coste. Al pasar el ratón o al marcar una opción con el teclado, lo que decía «Antes de actuar». Se elige con el ratón, con el número o con ↑ ↓ e Intro.
 - **Los resultados** («Te dan algo», «Te para la ronda») salen en una tarjeta encima de la escena, con los textos del motor. Los malos piden Intro; los demás se quitan al echar a andar. Si la ronda te echa al puente, la tarjeta sale en la escena donde te paró y, al seguir, apareces en el puente.
@@ -152,6 +152,7 @@ Lo que decidí yo: las teclas (los números, ↑ ↓ e Intro, Esc para el menú,
 - **El 1-dic, las señales:** con dos semillas, llevadas hasta los tres cierres, cada cierre fuera de su hora y a su hora, la barra, el menú con pedir marcado, el resultado con la llave y el aviso al llegar; y quien vende, la panadera, la ventera, el mesón y el capataz con E al lado (lo suyo sale primero). Miradas las capturas a 1280 × 800 y a 844 × 390. Cinco partidas al azar con tretas y presión, sin errores.
 - **El 1-dic, el teclado:** siete partidas jugadas al azar solo con teclas, del inicio al final: cinco cortas (sin nada; con tretas, presión y varios veranos; con los tuyos, hurtar y la llaga; con varios veranos, hurtar y tretas) y dos largas con varios veranos, a las que se les daba pan al amanecer para que duraran (las dos llegaron a 1557). En ellas: el nombre, los botones del inicio por su número, el amanecer con Intro, el menú de E con números y con flechas, el mapa con el recuadro, la noche con los números y las flechas, el relevo, la siega, el final, la ayuda, Recuerdos y las tretas. Aparte: dejar una treta desde «Tus tretas», un menú de veinte opciones recorrido entero, que al cerrar una ventana vuelve lo marcado, que mantener Intro no se salta el amanecer, y que en el móvil no salen los números. Salió un fallo, arreglado: cuando se quitaba el aviso de arriba, el menú abierto perdía la opción marcada. Sin errores después.
 - **No he jugado yo con el teclado:** lo que digo del andar sale de los anchos de las escenas y de los bots, no de haberlo sentido.
+- **El 3-dic, los tres arreglos** (rama `claude/textos`), en Chrome sin pantalla a 1280 × 800: capturas del letrero con la ronda vista a esa hora dos días, del detalle al acercarte a la salida, del Corpus (la procesión en la salida a la Rúa), del cartel al llegar, del cuerpo débil y muy débil en el día y al amanecer, y de la noche en que media ración y no cenar matan (y en la que dar pan no). Y ocho partidas que el motor adelanta hasta un día al azar y después se juegan con el teclado un rato (andar, salir por los bordes y las puertas, el menú, el mapa, la noche), con todas las combinaciones de botones: sin errores. Con `bot.js`, las mismas cifras que antes. No lo he visto en el móvil.
 
 ## Cuánto se anda (valoración de Claude)
 
@@ -256,6 +257,28 @@ Semilla 911349031. Todo activado menos hurtar: 1545 entero, siega con hoz (con 3
 
 **Decidido (Sergio, 2-dic):** la presión se queda; se arregla lo de la ropa buena (en `claude/tretas`, commit `8a40ec3`, y juntado aquí; detalle en `claude/tretas.md`, apartado 12); y el juego no avisa de que pedir con una treta que es llave la acaba quemando también como llave.
 
+## Los tres arreglos del 2-dic (3-dic, noche; rama `claude/textos`)
+
+De lo que no entendieron Laín y el amigo de Sergio (apartados de arriba), tres cosas que no dependen del tutorial. Sergio pidió montarlas el 3-dic encima de la rama `claude/textos` [Sergio, 3-dic]; cómo, lo decidí yo [Claude, 3-dic, sin revisar]. Commit `04b34c3`. No cambian ninguna regla: el motor no se toca, y `bot.js` da exactamente lo mismo que antes (un verano con los tuyos, novato y veterano, y la cadena).
+
+- **El cartel del sitio.** Al entrar en una escena (por una salida, al acabar un viaje con el mapa, al empezar el día o cuando la ronda te echa al puente) sale arriba, en grande, el nombre del sitio, y debajo «dentro de la muralla» o «fuera de la muralla». Se va solo a los dos segundos y medio, y no sale al rehacer la escena tras una acción. Es lo del amigo: salía por la izquierda, aparecía por la derecha y no sabía si estaba en otro sitio.
+- **El letrero de la salida dice lo que sabes de la ronda en el sitio al que lleva**, con un rótulo rojo encima:
+  - «! ronda ahí ahora», en rojo lleno, si la has visto allí en esta franja (la ronda está en un solo sitio cada franja: si la has visto en otro, no sale nada);
+  - «! ronda ahí: la procesión», en rojo lleno, el día del Corpus, donde pasa la procesión a esa hora (lo pregonado al amanecer);
+  - «! ronda a esta hora · vista 2 días», en rojo apagado, si este verano la has visto allí a esta misma hora otros días; «y contada» o «te lo contaron» si te lo han contado los tuyos.
+  - Al acercarte a la salida, debajo de «Catedral y obras · 2 ratos», el detalle: «La viste ahí a tercia (lunes 1, miércoles 3)», y lo que te contaron, quién y qué día.
+
+  Solo lo de este verano y solo a la misma hora: no junta prima con tercia aunque sean la misma costumbre, ni dice nada de lo que no has visto. Es la propuesta del 1-dic para lo de Laín: la información la tenía (había visto la ronda nueve veces en la Catedral por la mañana), pero no donde decidía.
+- **El cuerpo avisa cuando estás débil, y la cena que te mata lo dice.**
+  - En el día, junto al cuerpo, «débil» si sin cenar esta noche mueres y «muy débil» si sin una ración entera mueres; y un rótulo fijo arriba a la izquierda de la escena con la cuenta: «MUY DÉBIL · sin una ración entera esta noche, mueres · te falta 1 pedazo». Late unos segundos cuando aparece o empeora. Cuenta lo que ya se sabe de esta noche (el trabajo y las obras sin paga, los azotes de la calle, la fiebre de la llaga recién hecha), no lo que puede pasar o no (la ronda de noche, que la llaga se encone).
+  - Al amanecer, lo mismo junto al cuerpo, y el narrador cuenta cómo te levantas: con 2, «Te levantas con las piernas flojas»; con 1, «Al ponerte en pie se te va la vista. Tienes que esperar a que se te pase».
+  - De noche, la cena que te mata va en rojo y lo dice: «1 pedazo · −1 de cuerpo · no pasas de esta noche». Si darles pan a los tuyos o pagar una treta en pan te deja sin la cena que necesitas, el botón lo dice: «te quedas sin cena para pasar la noche».
+  - De paso: el cambio de cuerpo que anunciaba la noche no contaba los azotes de la calle (a la mujer); ahora sí.
+
+  Es lo del amigo: con 1 de cuerpo cenó media ración y murió sin saber por qué.
+
+**Lo que decidí yo:** las palabras y los colores; que en el día el aviso del cuerpo vaya en dos sitios (la palabra junto al cuerpo y la cuenta en la escena), porque en la barra no cabe a 1280 de ancho sin empujar la escena hacia abajo; que el letrero cuente días y no diga «suele estar»; que no se avise del riesgo que no es una cuenta (la ronda de noche, la llaga enconada); y lo de «dentro» o «fuera de la muralla» en el cartel. El informe pasa a «g5» y cuenta cuántas veces cruzaste una salida con la ronda en el letrero (ahí ahora o a esa hora) y cuántos carteles salieron.
+
 ## Qué falta
 
 - **Las tretas y la presión están desde el 26-nov.** Lo de la noche (quien ofrece tretas, la posada, quedar para el muerto) sigue en la pantalla de la noche, en texto. El modo antiguo de la presión, los corchetes por quejas, no tiene muñecos: está apagado en las reglas.
@@ -276,6 +299,7 @@ Semilla 911349031. Todo activado menos hurtar: 1545 entero, siega con hoz (con 3
 7. **Con tretas y presión:** si encuentras a quien vende y entiendes para qué sirve cada llave antes de comprarla, si ves a tiempo al guarda y a los diputados (en el mapa, con su hora) y si compras alguna llave. Es lo que dijiste que decidiría si la presión se queda.
 8. **Las señales del 1-dic:** si el dorado y el rojo se distinguen sin leer, si la barra de cierres se mira, si el aviso al llegar ayuda o molesta, y si con todo eso te acuerdas de las llaves. El informe cuenta cuántas veces abres el menú junto a algo que se usa y cuántos avisos de cierre salen.
 9. **El teclado:** si puedes jugar una partida entera sin tocar el ratón, si los números de la noche (cenar siempre 1, 2 y 3) se aprenden, si el recuadro del mapa va adonde esperas con las flechas, y si alguna vez un Intro hizo algo que no querías.
+10. **Los tres arreglos del 3-dic** (rama `claude/textos`): si el cartel del sitio ayuda o estorba; si con el rótulo de la ronda en el letrero dejas de entrar donde está, o entras sabiéndolo; y si el aviso del cuerpo se ve antes de la noche y la cena en rojo se entiende. El informe cuenta las salidas cruzadas con la ronda en el letrero.
 
 ## Cómo probarlo con alguien que no conoce el juego
 

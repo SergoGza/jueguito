@@ -170,6 +170,13 @@
   }
   const rondaNoche = { vigilada: "«Ya me han dicho que andabais pidiendo por aquí», dice el alguacil.", pobres: "«Venimos a limpiar esto de pordioseros. Vos también venís», dice el alguacil." };
 
+  // (3-dic, noche) tu cuerpo al levantarte, cuando estás débil: lo que se siente, no la cuenta (esa va en la interfaz)
+  function cuerpoYo(s) {
+    if (s.cuerpo <= 1) return elige(s, "cuerpo1", ["Al ponerte en pie se te va la vista. Tienes que esperar a que se te pase.", "Te tiemblan las piernas. Tardas en ponerte en pie."]);
+    if (s.cuerpo === 2) return elige(s, "cuerpo2", ["Te levantas con las piernas flojas.", "Te cuesta ponerte en pie. Tienes el estómago pegado al espinazo."]);
+    return "";
+  }
+
   // ------------------------------------------------------------------ 11. los tuyos te piden pan
   // el cuerpo, por cómo se le ve (3: flaco; 2: los huesos de la cara; 1: no se tiene en pie)
   function cuerpoTuyo(tu) {
@@ -247,7 +254,7 @@
   window.TEXTOS = {
     elige, azar, VIGIA, en, de, a, por, En,
     dan, niegan, visto, nadieAvisa, rondaAlAcabar, pillado, cedula, costumbre, alcalde, alcaldeNoche, pieDetencion,
-    pasas, primeraParada, diceAlguacil, senas, cena, ribera, rondaNoche, tuyoPide, tuyoSeVe,
+    pasas, primeraParada, diceAlguacil, senas, cena, ribera, rondaNoche, cuerpoYo, tuyoPide, tuyoSeVe,
     gente, pobres, vigia, queja, ronda, viejo,
   };
 })();

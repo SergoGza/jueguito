@@ -6,7 +6,7 @@
  * Phaser (lib/phaser.min.js, copiado en el repositorio); el HUD, los menús, el mapa y las pantallas son HTML. */
 (function () {
   const R = window.RULES, E = window.ENGINE, P = R.PARAMS, HU = P.hurto || {}, TR = P.tretas || {}, M = window.LV_MAPA;
-  const VERSION_JUEGO = "g4";
+  const VERSION_JUEGO = "g5";
   const LS = { partida: "lvg-partida", historial: "lvg-historial", nombre: "lvj-nombre", llaga: "lvg-llaga", tuyos: "lvg-tuyos", cadena: "lvg-cadena", hurto: "lvg-hurto", tretas: "lvg-tretas", presion: "lvg-presion", tema: "lvj-tema" };
   const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } };
@@ -146,7 +146,74 @@
     const mv = E.opciones(s).movs.find((m) => m.destino === a);
     const sal = ESCENAS[id].salidas[a];
     const flecha = sal.lado === "izq" ? "← " : sal.lado === "der" ? "" : "↑ ";
-    return mv && mv.ok ? `${flecha}${L[a].nombre} · ${mv.coste} ratos${sal.lado === "der" ? " →" : ""}${sal.lado === "fondo" ? " (W o ↑)" : ""}` : `${flecha}${L[a].nombre} · ${mv ? mv.porque : "no te da tiempo"}`;
+    const base = mv && mv.ok ? `${flecha}${L[a].nombre} · ${mv.coste} ratos${sal.lado === "der" ? " →" : ""}${sal.lado === "fondo" ? " (W o ↑)" : ""}` : `${flecha}${L[a].nombre} · ${mv ? mv.porque : "no te da tiempo"}`;
+    const r = rondaAhi(a);
+    return r ? `${base}\n${r}` : base;
+  }
+  // (3-dic, noche) lo que sabes de la ronda en un sitio, para el letrero de la salida que lleva a él: lo que has visto y
+  // lo que te han contado este verano. Lo de esta franja manda: la ronda está en un solo sitio cada franja, así que si
+  // la has visto en otro, ahí no está. El día del Corpus, lo que pregonaron al amanecer (va con la procesión).
+  function rondaSabida(id) {
+    if (!s || s.t >= E.FIN) return null;
+    const f = franjaAct(), vistas = s.vistas || [];
+    const hoy = vistas.find((v) => v.dia === s.dia && v.f === f);
+    if (hoy) return hoy.lugar === id ? { tipo: "ahora" } : null;
+    const cc = R.RONDA.circuitoCorpus;
+    if (E.dia(s).tipo === "corpus" && cc && cc[f] === id) return { tipo: "corpus" };
+    const dias = [...new Set(vistas.filter((v) => v.f === f && v.lugar === id && v.dia < s.dia).map((v) => v.dia))];
+    const contado = (s.contado || []).some((x) => x.ronda && x.lugar === id && x.f === f && x.dia < s.dia);
+    if (!dias.length && !contado) return null;
+    return { tipo: "hora", n: dias.length, contado };
+  }
+  // el rótulo rojo encima del letrero (interfaz: hechos, sin voz)
+  function chipRonda(k) {
+    if (k.tipo === "ahora") return "! ronda ahí ahora";
+    if (k.tipo === "corpus") return "! ronda ahí: la procesión";
+    const vista = k.n ? `vista ${k.n === 1 ? "1 día" : k.n + " días"}` : "";
+    return `! ronda a esta hora · ${[vista, k.contado ? (k.n ? "y contada" : "te lo contaron") : ""].filter(Boolean).join(" ")}`;
+  }
+  // y al acercarte a la salida, el detalle: a qué horas y qué días la viste ahí, y lo que te contaron
+  function rondaAhi(id) {
+    const corto = (d) => E.dia(s, d).fecha.split(" de ")[0];
+    const fr = (f) => R.FRANJAS[f].nombre.toLowerCase();
+    const k = rondaSabida(id), out = [];
+    if (k && k.tipo === "ahora") out.push("Ahora la ronda está ahí: la has visto en esta franja.");
+    if (k && k.tipo === "corpus") out.push("Hoy la ronda va con la procesión, y a esta hora pasa por ahí.");
+    const vistas = (s.vistas || []).filter((v) => v.lugar === id);
+    const por = R.FRANJAS.map((_, f) => { const ds = [...new Set(vistas.filter((v) => v.f === f).map((v) => v.dia))]; return ds.length ? `a ${fr(f)} (${ds.map(corto).join(", ")})` : ""; }).filter(Boolean);
+    if (por.length) out.push(`La viste ahí ${por.join(", ")}.`);
+    const c = (s.contado || []).filter((x) => x.ronda && x.lugar === id);
+    if (c.length) out.push(`Te contaron que estaba ahí ${R.FRANJAS.map((_, f) => { const xs = c.filter((x) => x.f === f); return xs.length ? `a ${fr(f)} (${xs.map((x) => `${x.quien}, ${corto(x.dia)}${x.oidas ? ", de oídas" : ""}`).join("; ")})` : ""; }).filter(Boolean).join(", ")}.`);
+    return out.join(" ");
+  }
+
+  // ------------------------------------------------------------------ (3-dic, noche) el cuerpo avisa
+  // Lo que te quita la noche además de la cena, lo que ya se sabe: el trabajo (y las obras sin paga), los azotes de la
+  // calle y la fiebre de la llaga recién hecha. No cuenta lo que puede pasar o no (la ronda de noche, que la llaga se
+  // encone): eso no es una cuenta, es un riesgo.
+  const restaNoche = () => -(s.trabajoHoy ? P.trabajo.cansancio : 0) + (s.azotesHoy || 0) * P.carcel.azotes + (s.llaga && s.llaga === s.dia ? (P.llaga || {}).cuerpo || 0 : 0);
+  // cuántos pedazos tienes que cenar esta noche para no morir: 0, 1 o 2; 3 si ni así
+  function cenaMinima() { for (const n of [0, 1, 2]) if (s.cuerpo + P.cena[n] + restaNoche() > 0) return n; return 3; }
+  // con tantos pedazos encima, ¿la mejor cena que puedes hacer te mata?
+  const sinCenaBastante = (pan) => s.cuerpo + P.cena[Math.max(0, Math.min(2, pan))] + restaNoche() <= 0;
+  // débil si sin cenar mueres; muy débil si sin una ración entera mueres. En el día va junto al cuerpo (la palabra) y en
+  // un rótulo fijo arriba a la izquierda de la escena (la cuenta): en la barra no cabe sin empujar la escena. Al amanecer,
+  // entero junto al cuerpo. Late unos segundos cuando aparece o empeora.
+  function debilidad() {
+    const n = cenaMinima();
+    const kd = `${s.semilla}|${s.anio}|${s.dia}`;
+    if (!ui.debil || ui.debil.k !== kd || n > ui.debil.n) { if (n) ui.debilLate = performance.now() + 5000; }
+    ui.debil = { k: kd, n };
+    if (!n) return null;
+    const tit = n === 3 ? "al límite" : n === 2 ? "muy débil" : "débil";
+    const que = n === 3 ? "ni cenando entero pasas esta noche" : n === 2 ? "sin una ración entera esta noche, mueres" : "sin cenar esta noche, mueres";
+    const falta = n <= 2 && s.pan < n ? ` · te ${n - s.pan === 1 ? "falta 1 pedazo" : `faltan ${n - s.pan} pedazos`}` : "";
+    const sg = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(v)}`;
+    return { tit, txt: que + falta, late: performance.now() < (ui.debilLate || 0), title: `Una ración entera (2 pedazos): ${sg(P.cena[2])} de cuerpo. Media: ${sg(P.cena[1])}. Sin cenar: ${sg(P.cena[0])}. Con el cuerpo a 0, mueres.` };
+  }
+  function avisoCuerpo() {
+    const d = debilidad();
+    return d ? `<span class="st mal debil${d.late ? " late" : ""}" title="${esc(d.title)}"><small>${d.tit}</small><em>${esc(d.txt)}</em></span>` : "";
   }
 
   // ================================================================== Phaser: el dibujo
@@ -418,6 +485,10 @@
     sc.tweens.killAll();
     sc.objs = []; sc.zonas = []; sc.cosas = []; sc.ronda = null;
     ui.escena = id;
+    // (3-dic, noche) el cartel con el nombre del sitio sale al entrar (al llegar, al empezar el día), no al rehacer la
+    // escena tras una acción
+    const kc = `${s.semilla}|${s.anio}|${s.dia}|${id}`, entra = ui.cartelK !== kc;
+    ui.cartelK = kc;
     const W = anchoDe(id), f = franjaAct();
     const r = rng(`${s.semilla}|${s.anio}|${id}`);
     sc.cameras.main.setBounds(0, 0, W, HV);
@@ -434,8 +505,16 @@
     for (const [a, sal] of Object.entries(ESCENAS[id].salidas)) {
       const sx = salidaX(id, sal);
       const lx = sal.lado === "izq" ? 18 : sal.lado === "der" ? W - 18 : sx;
-      const t = letrero(sc, lx, sal.lado === "fondo" ? (sal.arco ? SUELO - 190 : SUELO - 230) : SUELO - 20, (sal.lado === "izq" ? "← " : sal.lado === "fondo" ? "↑ " : "") + L[a].corto + (sal.lado === "der" ? " →" : ""), sal.lado === "izq" ? 0 : sal.lado === "der" ? 1 : 0.5);
+      const ly = sal.lado === "fondo" ? (sal.arco ? SUELO - 190 : SUELO - 230) : SUELO - 20, la = sal.lado === "izq" ? 0 : sal.lado === "der" ? 1 : 0.5;
+      const t = letrero(sc, lx, ly, (sal.lado === "izq" ? "← " : sal.lado === "fondo" ? "↑ " : "") + L[a].corto + (sal.lado === "der" ? " →" : ""), la);
       sc.objs.push(t);
+      // (3-dic, noche) lo que sabes de la ronda en el sitio al que lleva, encima del letrero: rojo lleno si está ahora
+      const kr = rondaSabida(a);
+      if (kr) {
+        const fuerte = kr.tipo !== "hora";
+        const ch = sc.add.text(lx, ly - t.height - 4, chipRonda(kr), { fontFamily: "system-ui, sans-serif", fontSize: "15px", fontStyle: "bold", color: "#fff", backgroundColor: fuerte ? "#b33a2e" : "#8a5a4e", padding: { x: 7, y: 3 } }).setOrigin(la, 1).setDepth(801);
+        sc.objs.push(ch);
+      }
       const zx = sal.lado === "izq" ? 50 : sal.lado === "der" ? W - 50 : sx;
       sc.cosas.push({ x: zx, radio: 110, tipo: "salida", a, prio: 2 });
       zona(sc, zx, sal.lado === "fondo" ? SUELO - 80 : SUELO + 60, sal.lado === "fondo" ? 120 : 100, sal.lado === "fondo" ? 180 : 260, { tipo: "salida", a }, 900);
@@ -451,7 +530,24 @@
     zonaYo(sc);
     ui.hover = null;
     sc.burbuja.setVisible(false);
+    if (entra) cartel(sc, id);
     marcaVisita(id);
+  }
+  // (3-dic, noche) el nombre del sitio, unos segundos arriba al entrar: si sales por la izquierda apareces por la
+  // derecha, y sin esto no se sabía si se estaba en otro sitio. Va en sc.objs: si la escena se rehace, se quita.
+  function cartel(sc, id) {
+    const c = sc.add.container(WV / 2, 128).setScrollFactor(0).setDepth(7600).setAlpha(0);
+    const t = sc.add.text(0, -8, L[id].nombre, { fontFamily: "Georgia, serif", fontSize: "40px", color: "#2b2118" }).setOrigin(0.5);
+    const sub = sc.add.text(0, 30, L[id].dentro ? "dentro de la muralla" : "fuera de la muralla", { fontFamily: "system-ui, sans-serif", fontSize: "17px", color: "#6b5a48" }).setOrigin(0.5);
+    const w = Math.max(t.width, sub.width) + 70;
+    const g = sc.add.graphics();
+    g.fillStyle(0xf3e9d3, 0.94); g.fillRoundedRect(-w / 2, -44, w, 96, 10);
+    g.lineStyle(2, LINEA, 1); g.strokeRoundedRect(-w / 2, -44, w, 96, 10);
+    c.add([g, t, sub]);
+    sc.objs.push(c);
+    sc.tweens.add({ targets: c, alpha: 1, duration: 250 });
+    sc.tweens.add({ targets: c, alpha: 0, delay: 1900, duration: 700 });
+    cuenta("carteles");
   }
   // una figura: un Graphics dibujado desde los pies
   const FK = 1.35; // los muñecos, más grandes que dibujados
@@ -826,8 +922,10 @@
       return;
     }
     const de = s.lugar, antes = foto();
+    const kr = rondaSabida(a); // (3-dic, noche) si el letrero decía algo de la ronda, para el informe
     E.mover(s, a); E.comprobarNoche(s);
     cuenta("salidas"); cuenta("salidas_" + como);
+    if (kr) cuenta(kr.tipo === "hora" ? "salida_ronda_hora" : "salida_ronda_ahora");
     ui.soltar = teclas.izq || teclas.der;
     llegar(de, a, antes);
   }
@@ -1004,10 +1102,11 @@
     if (!s.conocido) ui.sinConocer = kp;
     else if (ui.sinConocer === kp) { ui.sinConocer = null; ui.lateHasta = performance.now() + 5000; }
     const late = s.conocido && performance.now() < (ui.lateHasta || 0);
-    hud.innerHTML = `<div class="h-izq"><b>Día ${s.dia} de ${R.DIAS}</b><span>${esc(sub)}</span><span class="h-sitio">${esc(L[aqui].nombre)}${dan}</span></div>
+    const deb = s.t < E.FIN ? debilidad() : null;
+    hud.innerHTML =`<div class="h-izq"><b>Día ${s.dia} de ${R.DIAS}</b><span>${esc(sub)}</span><span class="h-sitio">${esc(L[aqui].nombre)}${dan}</span></div>
       <div class="h-campanas" id="campanas">${bells}</div>
       <div class="h-estado">
-        <span class="st${s.cuerpo <= 2 ? " mal" : ""}"><small>cuerpo</small>${pips(s.cuerpo, P.cuerpoMax, E.cuerpoMax(s), "cuerpo")}</span>
+        <span class="st${s.cuerpo <= 2 ? " mal" : ""}${deb && deb.late ? " late" : ""}"${deb ? ` title="${esc(deb.title)}"` : ""}><small>cuerpo${deb ? ` · <b>${deb.tit}</b>` : ""}</small>${pips(s.cuerpo, P.cuerpoMax, E.cuerpoMax(s), "cuerpo")}</span>
         <span class="st${s.pan === 0 ? " mal" : ""}"><small>pan</small>${pips(s.pan, P.panMax, null, "pan")}</span>
         <span class="st${s.detenciones ? " mal" : ""}"><small>detenciones</small>${pips(s.detenciones, P.detencionesMax, null, "grillete")}</span>
         ${s.conTretas ? `<span class="st${s.blancas > TR.registro ? " mal" : ""}"><small>blancas</small><b>${s.blancas}</b></span>` : ""}
@@ -1188,7 +1287,11 @@
     else if (ui.sitio) h += tarjetaSitio(ui.sitio);
     else if (ui.menu) h += menuAcciones();
     if (s.aviso && s.aviso !== ui.avisoUlt) { ui.avisoUlt = s.aviso; if (!/^Llegas a /.test(s.aviso.texto)) { ui.aviso = { texto: s.aviso.texto, tono: s.aviso.tono, hasta: performance.now() + 5000 }; setTimeout(() => { if (enDia() && ui.aviso && performance.now() >= ui.aviso.hasta) { ui.aviso = null; pintarCapa(); } }, 5100); } }
-    if (ui.aviso && performance.now() < ui.aviso.hasta && s.fase === "dia") h += `<div class="j-aviso ${ui.aviso.tono || ""}">${esc(ui.aviso.texto)}</div>`;
+    const conAviso = ui.aviso && performance.now() < ui.aviso.hasta && s.fase === "dia";
+    if (conAviso) h += `<div class="j-aviso ${ui.aviso.tono || ""}">${esc(ui.aviso.texto)}</div>`;
+    // (3-dic, noche) el cuerpo avisa: la cuenta de esta noche, fija mientras dure (si hay aviso arriba, debajo de él)
+    const deb = s.t < E.FIN && !ui.mapa ? debilidad() : null;
+    if (deb) h += `<div class="j-cuerpo${deb.late ? " late" : ""}${conAviso ? " bajo" : ""}" title="${esc(deb.title)}"><b>${esc(deb.tit)}</b> · ${esc(deb.txt)}</div>`;
     h += `<div class="j-teclas">←/→ o A/D andar · clic: ir ahí · W/↑ entrar por la puerta del fondo · E o Intro hacer · M mapa · R recuerdos${s.conTretas ? " · T tretas" : ""} · H ayuda · Esc menú</div>`;
     // si se vuelve a pintar con el menú abierto (al quitarse un aviso), la opción marcada sigue marcada
     const a = document.activeElement, marcada = a && capa.contains(a) && a.classList.contains("j-op") ? a.dataset.id : null;
@@ -1209,7 +1312,7 @@
     const d = E.dia(s);
     return `<header class="top"><div class="top-in"><div class="top-row"><div class="top-title">Día ${s.dia} de ${R.DIAS}<span>${esc(d.fecha)} · ${s.anio || 1545}</span></div>
       <div class="top-btns">${s.fase === "amanecer" ? `<button class="icon-btn" data-act="recuerdo" title="Recuerdos (R)">Recuerdos <kbd>R</kbd></button>` : ""}${s.conTretas && s.fase !== "fin" ? `<button class="icon-btn" data-act="tretas" title="Tus tretas (T)">Tretas <kbd>T</kbd></button>` : ""}<button class="icon-btn" data-act="ayuda" title="Cómo se juega (H)">?</button><button class="icon-btn" data-act="menu" title="Menú (Esc)">⋯</button></div></div>
-      <div class="v-estado"><span class="st"><small>cuerpo</small>${pips(s.cuerpo, P.cuerpoMax, E.cuerpoMax(s), "cuerpo")}</span><span class="st"><small>pan</small>${pips(s.pan, P.panMax, null, "pan")}</span><span class="st"><small>detenciones</small>${pips(s.detenciones, P.detencionesMax, null, "grillete")}</span>${s.conTretas ? `<span class="st"><small>blancas</small><b>${s.blancas}</b></span>` : ""}</div></div></header>`;
+      <div class="v-estado"><span class="st"><small>cuerpo</small>${pips(s.cuerpo, P.cuerpoMax, E.cuerpoMax(s), "cuerpo")}</span>${s.fase === "amanecer" ? avisoCuerpo() : ""}<span class="st"><small>pan</small>${pips(s.pan, P.panMax, null, "pan")}</span><span class="st"><small>detenciones</small>${pips(s.detenciones, P.detencionesMax, null, "grillete")}</span>${s.conTretas ? `<span class="st"><small>blancas</small><b>${s.blancas}</b></span>` : ""}</div></div></header>`;
   }
   function pantallaInicio() {
     const nombre = load(LS.nombre, "");
@@ -1325,6 +1428,9 @@
     else if ((s.porDia[s.porDia.length - 1] || {}).duerme === "posada") notas.push("El mesonero te echó antes del alba por la Puerta del Río. Esperas en el puente a que abran.");
     else if (L[s.lugar].dentro) notas.push(`Te despiertas en un portal de ${L[s.lugar].nombre}.`);
     else notas.push("Te despiertas en la ribera.");
+    // (3-dic, noche) el cuerpo, contado: lo que se siente al levantarte (la cuenta va arriba, junto al cuerpo)
+    const cy = TX.cuerpoYo(s);
+    if (cy) notas.push(cy);
     h += `<div class="panel">${notas.map((x) => `<p>${esc(x)}</p>`).join("")}</div>`;
     return h + `<div class="btns">${btn("empezarDia", "Empezar el día", "", { cls: "primary", tecla: "Intro" })}</div></div>`;
   }
@@ -1350,7 +1456,9 @@
       const of = E.ofertaTxt(s);
       if (of) {
         h += `<div class="panel"><p>${esc(of.dice)}</p></div><div class="btns">`;
-        const precio = of.pan || of.blancas ? `paga ${[of.pan ? (of.pan === 1 ? "un pedazo" : of.pan + " pedazos") : "", of.blancas ? of.blancas + " blancas" : ""].filter(Boolean).join(" y ")}` : "gratis";
+        const precio0 = of.pan || of.blancas ? `paga ${[of.pan ? (of.pan === 1 ? "un pedazo" : of.pan + " pedazos") : "", of.blancas ? of.blancas + " blancas" : ""].filter(Boolean).join(" y ")}` : "gratis";
+        // (3-dic, noche) si pagarla en pan te deja sin la cena que necesitas, lo dice
+        const precio = of.pan && sinCenaBastante(s.pan - of.pan) && !sinCenaBastante(s.pan) ? `${precio0} · te quedas sin cena para pasar la noche` : precio0;
         if (!of.ok) h += btn("aprender", `Aprender ${of.nombre}`, `${precio}: no te llega`, { disabled: true });
         else if (!of.lleno) h += btn("aprender", `Aprender ${of.nombre}`, precio);
         else for (const id of s.mazo) h += btn("aprender", `Aprender ${of.nombre} y dejar ${E.TT[id].nombre}`, `${precio} · llevas ya ${TR.mazo}`, { data: { o: id } });
@@ -1364,13 +1472,20 @@
     for (const x of s.nocheTuyos || []) {
       if (x.lineas.length || x.dado) h += `<div class="panel">${x.lineas.map((l) => `<p>${esc(l)}</p>`).join("")}${x.dado ? `<p class="small">Le has dado ${x.dado === 1 ? "un pedazo" : x.dado + " pedazos"}.</p>` : ""}</div>`;
       const falta = x.presente ? x.pide - x.dado : 0;
-      if (falta > 0 && s.pan > 0) h += `<div class="btns">${btn("dar", `Darle un pedazo a ${x.nombre}`, "", { data: { id: x.id, n: 1 } })}${falta >= 2 && s.pan >= 2 ? btn("dar", `Darle dos pedazos a ${x.nombre}`, "una ración entera", { data: { id: x.id, n: 2 } }) : ""}</div>`;
+      // (3-dic, noche) si dárselo te deja sin la cena que necesitas, el botón lo dice
+      const teMata = (k) => sinCenaBastante(s.pan - k) && !sinCenaBastante(s.pan);
+      const SIN = "te quedas sin cena para pasar la noche";
+      if (falta > 0 && s.pan > 0) h += `<div class="btns">${btn("dar", `Darle un pedazo a ${x.nombre}`, teMata(1) ? SIN : "", { cls: teMata(1) ? "riesgo" : "", data: { id: x.id, n: 1 } })}${falta >= 2 && s.pan >= 2 ? btn("dar", `Darle dos pedazos a ${x.nombre}`, `una ración entera${teMata(2) ? " · " + SIN : ""}`, { cls: teMata(2) ? "riesgo" : "", data: { id: x.id, n: 2 } }) : ""}</div>`;
     }
     h += `<div class="btns">`;
-    const fx = (n) => { const v = P.cena[n] - (s.trabajoHoy ? P.trabajo.cansancio : 0) + (fiebre ? P.llaga.cuerpo : 0); return `${v >= 0 ? "+" : "−"}${Math.abs(v)} de cuerpo`; };
-    if (s.pan >= 2) h += btn("cenar", "Cenar una ración entera", `2 pedazos · ${fx(2)}`, { cls: "primary", data: { n: 2 } });
-    if (s.pan >= 1) h += btn("cenar", "Cenar media ración", `1 pedazo · ${fx(1)}${s.pan > 1 ? " · guardas el resto" : ""}`, { data: { n: 1 } });
-    h += btn("cenar", s.pan ? "No cenar" : "Acostarte sin cenar", `${fx(0)}${s.pan ? " · guardas el pan" : ""}`, { data: { n: 0 } });
+    // (3-dic, noche) la cena que te mata lo dice. La cuenta es la de esta noche: la cena, el trabajo, los azotes de la
+    // calle y la fiebre de la llaga (restaNoche); lo que puede pasar o no, no
+    const fx = (n) => { const v = P.cena[n] + restaNoche(); return `${v >= 0 ? "+" : "−"}${Math.abs(v)} de cuerpo`; };
+    const mata = (n) => s.cuerpo + P.cena[n] + restaNoche() <= 0;
+    const MUERES = " · no pasas de esta noche";
+    if (s.pan >= 2) h += btn("cenar", "Cenar una ración entera", `2 pedazos · ${fx(2)}${mata(2) ? MUERES : ""}`, { cls: mata(2) ? "riesgo" : "primary", data: { n: 2 } });
+    if (s.pan >= 1) h += btn("cenar", "Cenar media ración", `1 pedazo · ${fx(1)}${mata(1) ? MUERES : s.pan > 1 ? " · guardas el resto" : ""}`, { cls: mata(1) ? "riesgo" : "", data: { n: 1 } });
+    h += btn("cenar", s.pan ? "No cenar" : "Acostarte sin cenar", `${fx(0)}${mata(0) ? MUERES : s.pan ? " · guardas el pan" : ""}`, { cls: mata(0) ? "riesgo" : "", data: { n: 0 } });
     return h + `</div></div>`;
   }
   function pantallaFin() {
@@ -1534,6 +1649,7 @@
       `Andar: pasos que contó el motor ${pasos} · por las salidas ${v.salidas || 0} (por el borde ${v.salidas_borde || 0}, por una puerta del fondo ${v.salidas_puerta || 0}) · con el mapa ${v.pasos_mapa || 0} en ${v.viajes || 0} viajes (parados porque te paró o pasó algo ${v.viajes_parados_algo || 0}, porque viste a la ronda ${v.viajes_parados_ronda || 0}, por la noche o el tiempo ${(v.viajes_parados_noche || 0) + (v.viajes_parados_tiempo || 0)}) · mapa abierto ${v.mapa || 0} veces.`,
       `En las escenas: ${seg} s, ${Math.round(v.px || 0)} px andados (unos ${Math.round((v.px || 0) / VEL)} s andando), ${v.visitas || 0} escenas visitadas · al acercarte: ${cerca} · clics: ${clics} · menú de acciones ${v.menu || 0} · acciones ${v.accion || 0} · Recuerdos ${x.recuerdaAbierto || 0}.`,
       `Señales (desde g3): menú abierto junto a algo que se usa ${Object.entries(v).filter(([k]) => k.startsWith("menu_cerca_")).map(([k, n]) => `${k.slice(11)} ${n}`).join(", ") || "—"} · avisos de cierre al llegar ${v.aviso_cierre || 0} · compras ${Object.entries(v).filter(([k]) => k.startsWith("accion_comprar_")).map(([k, n]) => `${k.slice(15)} ${n}`).join(", ") || "—"}.`,
+      `Letreros y carteles (desde g5): salidas con la ronda en el letrero ${(v.salida_ronda_ahora || 0) + (v.salida_ronda_hora || 0)} (ahí ahora o en la procesión ${v.salida_ronda_ahora || 0}, vista o contada a esa hora ${v.salida_ronda_hora || 0}) · carteles del sitio ${v.carteles || 0}.`,
       `Qué no supo leer en las escenas o en el mapa: ${(x.encuesta || {}).plano || "—"}`);
     return lin.join("\n");
   }

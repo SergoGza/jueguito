@@ -117,3 +117,15 @@ kbd { font: 600 0.72em system-ui, sans-serif; border: 1px solid var(--line); bor
 .kb-ayuda { margin-top: 14px; }
 .m-cursor { fill: none; stroke: var(--accent); stroke-width: 4; stroke-dasharray: 10 6; pointer-events: none; }
 @media (hover: none), (pointer: coarse) { .kb-n, .kb-ayuda { display: none; } }
+
+/* (3-dic, noche) el cuerpo avisa: junto al cuerpo, qué te pasa esta noche si no cenas bastante */
+.st.debil { background: var(--bad-bg); border: 1px solid var(--bad); border-radius: 10px; padding: 0 8px; gap: 6px; }
+.st.debil small { font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+.st.debil em { font-style: normal; font-size: 0.8rem; font-weight: 600; }
+@media (max-height: 520px) { .st.debil em { font-size: 0.7rem; } }
+.j-cuerpo { position: absolute; left: 10px; top: 10px; max-width: min(460px, calc(100% - 20px)); background: var(--bad-bg); color: var(--bad); border: 2px solid var(--bad); border-radius: 10px; padding: 4px 12px; font-size: 0.9rem; font-weight: 600; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); pointer-events: none !important; }
+.j-cuerpo b { text-transform: uppercase; letter-spacing: 0.03em; }
+.j-cuerpo.late { animation: late 0.9s ease-in-out 4; }
+.h-estado .st small b { color: var(--bad); text-transform: uppercase; font-size: 0.95em; }
+@media (max-height: 520px) { .j-cuerpo { font-size: 0.75rem; padding: 2px 8px; top: 6px; left: 6px; } }
+.j-cuerpo.bajo { top: 62px; }

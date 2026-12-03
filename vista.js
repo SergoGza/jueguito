@@ -377,7 +377,7 @@
   function tarjeta(mv) {
     if (s.fase === "resultado") {
       const u = s.ultimo || { titulo: "", lineas: [] };
-      return `<div class="v-tarjeta res ${u.tono}${arriba(s.lugar) ? " arriba" : ""}"><div class="v-tit"><h3>${esc(u.titulo)}</h3></div>${u.lineas.map((x) => `<p>${esc(x)}</p>`).join("")}<div class="btns">${btn("seguir", "Seguir", "", { cls: "primary" })}</div></div>`;
+      return `<div class="v-tarjeta res ${u.tono}${arriba(s.lugar) ? " arriba" : ""}"><div class="v-tit"><h3>${esc(u.titulo)}</h3></div>${u.lineas.map((x) => `<p>${esc(x)}</p>`).join("")}${u.pie ? `<p class="small muted">${esc(u.pie)}</p>` : ""}<div class="btns">${btn("seguir", "Seguir", "", { cls: "primary" })}</div></div>`;
     }
     if (ui.sel && L[ui.sel]) return `<div class="v-tarjeta${arriba(ui.sel) ? " arriba" : ""}">${tarjetaSitio(ui.sel, mv)}</div>`;
     if (!load(LS.pista, false)) return `<div class="v-tarjeta pista${arriba(s.lugar) ? " arriba" : ""}"><p>Toca un sitio para ver lo que sabes de él. Tócalo otra vez para ir.</p></div>`;

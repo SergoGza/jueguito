@@ -465,7 +465,7 @@
 
   function pantallaResultado() {
     const u = s.ultimo || { titulo: "", lineas: [] };
-    return cabecera() + `<div class="wrap"><div class="panel res ${u.tono}"><h2>${esc(u.titulo)}</h2>${u.lineas.map((x) => `<p>${esc(x)}</p>`).join("")}</div>
+    return cabecera() + `<div class="wrap"><div class="panel res ${u.tono}"><h2>${esc(u.titulo)}</h2>${u.lineas.map((x) => `<p>${esc(x)}</p>`).join("")}${u.pie ? `<p class="small muted">${esc(u.pie)}</p>` : ""}</div>
       <div class="btns">${btn("seguir", "Seguir", "", { cls: "primary" })}</div></div>`;
   }
 

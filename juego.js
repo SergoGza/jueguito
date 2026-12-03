@@ -71,25 +71,27 @@
   }
 
   // ------------------------------------------------------------------ textos (los del juguete; ninguno nuevo de reglas)
+  // (3-dic) lo que se oye al acercarte (la gente, los pobres, quien avisa, el vecino, la ronda) sale de textos.js: lo
+  // dice el mundo o lo cuenta el narrador; las cifras y el estado van en el HUD y en el menú
+  const TX = window.TEXTOS;
   const TXT_GENTE = (g, id) => `${E.GENTE_TXT[g]}${g >= 1 && L[id].quien ? ` (${L[id].quien})` : ""}`;
-  const VIGIA = { puerta: "el portero", escuelas: "el bedel", sanmartin: "el cura" };
+  const VIGIA = TX.VIGIA;
+  // las primeras veces que te acercas a algo (para lo que te dicen los pobres)
+  const primeras = (tipo, n) => ((s.jg || {})["cerca_" + tipo] || 0) < n;
   function linea(tipo, id) {
     const o = E.opciones(s);
     const pd = o.acc.find((a) => a.id === "pedir");
     const f = franjaAct();
     const e = s.t < E.FIN ? E.estado(s, id, s.dia, f) : null;
     switch (tipo) {
-      case "ronda": return `La ronda está aquí: si pides, te ve y te detiene${e && e.da >= 3 ? " (con tanta gente, puede que no te vea)" : ""}.`;
+      case "ronda": return TX.ronda(s, !!s.conocido);
       case "queja-mia": return `Hoy te han visto pedir aquí (${M.pedidoAqui(s, id).join(", ")}).`;
-      case "queja": return "Un vecino rezonga: «Otra vez pordioseros por aquí». Hace poco han visto pedir aquí a otro.";
-      case "vigia": return `Aquí avisan enseguida a la ronda (${VIGIA[id] || "alguien"}).`;
+      case "queja": return TX.queja(s, f);
+      case "vigia": return TX.vigia(s, id);
       case "capataz": { const tr = o.acc.find((a) => a.id === "trabajo"); return tr && tr.ok ? `Obras: si te cogen, cargas piedra hasta el final de nona por ${P.trabajo.paga} pedazos de pan. Preguntar cuesta 1 rato.` : `Obras: ${tr ? tr.porque : "hoy no"}.`; }
       case "puesto": { const hu = o.acc.find((a) => a.id === "hurtar"); return hu ? (hu.ok ? `Hurtar: una hogaza de un puesto, ${HU.gana} pedazos, ${HU.ratos} ratos. Con poca gente hay más ojos sobre ti, pero si gritan puedes correr; con mucha te ven menos, pero si te ven hay manos para sujetarte.` : `Hurtar: ${hu.porque}.`) : "Puestos del mercado."; }
-      case "pobres": return e && e.da === 2 && e.pobres ? "Hay más pobres pidiendo: os repartís lo que hay. Muchas veces, nada." : "Otros pobres pidiendo.";
-      case "gente": {
-        if (!L[id].dentro || !pd.ok) return `${TXT_GENTE(e ? e.gente : 0, id)[0].toUpperCase()}${TXT_GENTE(e ? e.gente : 0, id).slice(1)}. Pedir: ${pd.porque}.`;
-        return E.previsionPedir(s)[0] || "";
-      }
+      case "pobres": return TX.pobres(s, { da: e ? e.da : 0, pobres: !!(e && e.pobres), f, vigia: L[id].aviso >= 2 ? VIGIA[id] : null, mitad: s.t % R.RATOS !== 0, primeras: primeras("pobres", 3) });
+      case "gente": return TX.gente(s, { dentro: L[id].dentro, ok: pd.ok, da: e ? e.da : 0, pobres: !!(e && e.pobres), porque: pd.porque });
       case "yo": return `Tú: cuerpo ${s.cuerpo} de ${E.cuerpoMax(s)}, ${s.pan} ${s.pan === 1 ? "pedazo" : "pedazos"} de pan${s.conTretas ? `, ${s.blancas} ${s.blancas === 1 ? "blanca" : "blancas"}` : ""}${s.conocido ? ", y la ronda ya te conoce la cara" : ""}${s.llaga ? ". Llevas la llaga" : ""}${s.conTretas && s.puesta ? `. Llevas puest${E.TT[s.puesta].puesta.nombre === "la ropa buena" ? "a" : "as"} ${E.TT[s.puesta].puesta.nombre}` : ""}. (E: qué hacer aquí${s.conTretas ? "; T: tus tretas" : ""})`;
       case "vende": return lineaVende(id);
       case "panadera": { const m = E.mercadoPan(s).compra; return m ? `La panadera vende pan a ${m.precio} blancas el pedazo${m.ok ? " (E para comprar)" : `: ${m.porque}`}.` : "La panadera."; }
@@ -989,14 +991,27 @@
       const ratos = i === f && s.t < E.FIN ? `<span class="ratos-f">${Array.from({ length: R.RATOS }, (_, k) => `<i class="${i * R.RATOS + k < s.t ? "g" : ""}"></i>`).join("")}</span>` : "";
       return `<div class="fr-c ${cls}">${BELL(cls)}<span>${fr.nombre}</span>${ratos}</div>`;
     }).join("");
-    hud.innerHTML = `<div class="h-izq"><b>Día ${s.dia} de ${R.DIAS}</b><span>${esc(sub)}</span><span class="h-sitio">${esc(L[ui.escena || s.lugar].nombre)}</span></div>
+    // (3-dic) cuánto se da aquí ahora, con panes: dos con mucha gente, uno pálido con poca, tachado si no da nadie
+    const aqui = ui.escena || s.lugar;
+    let dan = "";
+    if (aqui === s.lugar && s.t < E.FIN) {
+      const ee = E.estado(s, aqui, s.dia, f), n = !L[aqui].dentro || ee.da < 2 ? 0 : ee.da >= 3 ? 2 : 1;
+      const tit = n === 0 ? "aquí ahora no da nadie" : n === 2 ? "mucha gente" : ee.pobres ? "otros pobres pidiendo" : "poca gente";
+      dan = `<span class="h-dan${n === 0 ? " nada" : n === 1 ? " poca" : ""}" title="${tit}" aria-label="${tit}">${n === 0 ? `<i class="pip pan"></i>` : `<i class="pip pan on"></i>`.repeat(n)}</span>`;
+    }
+    // la marca de «te conocen» late cuando te conocen desde ahora (no al cargar una partida en la que ya te conocían)
+    const kp = `${s.semilla}|${s.anio}`;
+    if (!s.conocido) ui.sinConocer = kp;
+    else if (ui.sinConocer === kp) { ui.sinConocer = null; ui.lateHasta = performance.now() + 5000; }
+    const late = s.conocido && performance.now() < (ui.lateHasta || 0);
+    hud.innerHTML = `<div class="h-izq"><b>Día ${s.dia} de ${R.DIAS}</b><span>${esc(sub)}</span><span class="h-sitio">${esc(L[aqui].nombre)}${dan}</span></div>
       <div class="h-campanas" id="campanas">${bells}</div>
       <div class="h-estado">
         <span class="st${s.cuerpo <= 2 ? " mal" : ""}"><small>cuerpo</small>${pips(s.cuerpo, P.cuerpoMax, E.cuerpoMax(s), "cuerpo")}</span>
         <span class="st${s.pan === 0 ? " mal" : ""}"><small>pan</small>${pips(s.pan, P.panMax, null, "pan")}</span>
         <span class="st${s.detenciones ? " mal" : ""}"><small>detenciones</small>${pips(s.detenciones, P.detencionesMax, null, "grillete")}</span>
         ${s.conTretas ? `<span class="st${s.blancas > TR.registro ? " mal" : ""}"><small>blancas</small><b>${s.blancas}</b></span>` : ""}
-        ${s.conocido ? `<span class="st mal"><small>te conocen</small></span>` : ""}
+        ${s.conocido ? `<span class="st mal${late ? " late" : ""}"><small>te conocen</small></span>` : ""}
         ${s.conHurto && s.buscado && s.buscadoSabe ? `<span class="st mal"><small>te busca la justicia</small><b>${Math.min(HU.buscaDias, s.dia - (s.buscadoDia || s.dia) + 1)}/${HU.buscaDias}</b></span>` : ""}
       </div>
       ${chipsCierres(f)}
@@ -1036,7 +1051,8 @@
     const esCierre = (l) => /diputados de la parroquia|alguaciles del Estudio/.test(l);
     const cierrePrimero = (prev) => (echan ? prev.filter(esCierre).concat(prev.filter((l) => !esCierre(l))) : prev);
     const pd = o.acc.find((a) => a.id === "pedir");
-    items.push({ id: "pedir", t: "Pedir aquí", d: pd.ok ? `1 franja · ${e.da >= 3 ? "mucha gente" : "poca gente"}${r ? " · ¡ronda!" : ""}${echan}${mitad ? " · a mitad de franja" : ""}` : pd.porque, ok: pd.ok, riesgo: !!r || !!echan, icono: pd.ok && mitad ? RELOJ : "", prev: pd.ok ? cierrePrimero(E.previsionPedir(s)) : [`Pedir: ${pd.porque}.`] });
+    const otros = s.pedidoHoy.some((p) => p.lugar === s.lugar) ? " · ya te han visto aquí" : E.hayQuejas(s, s.lugar) ? " · ya han pedido otros" : "";
+    items.push({ id: "pedir", t: "Pedir aquí", d: pd.ok ? `1 franja · ${e.da >= 3 ? "mucha gente" : e.pobres ? "otros pobres pidiendo" : "poca gente"}${r ? " · ¡ronda!" : ""}${echan}${otros}${mitad ? " · a mitad de franja" : ""}` : pd.porque, ok: pd.ok, riesgo: !!r || !!echan, icono: pd.ok && mitad ? RELOJ : "", prev: pd.ok ? cierrePrimero(prevPedir(e, r, mitad)) : [`Pedir: ${pd.porque}.`] });
     const tr = o.acc.find((a) => a.id === "trabajo");
     if (tr) items.push({ id: "trabajo", de: "capataz", t: "Pedir trabajo en las obras", d: tr.ok ? "1 rato · si te cogen, hasta nona" : tr.porque, ok: tr.ok, prev: [tr.ok ? `Obras: si te cogen, cargas piedra hasta el final de nona por ${P.trabajo.paga} pedazos de pan. Preguntar cuesta 1 rato.` : `Obras: ${tr.porque}.`] });
     const hu = o.acc.find((a) => a.id === "hurtar");
@@ -1079,6 +1095,20 @@
       <div class="j-prev" id="prev">${prevHtml(items[0])}</div></div>`;
   }
   const prevHtml = (x) => (x ? `<ul>${x.prev.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : "");
+  // (3-dic) lo que se ve al marcar «Pedir aquí»: los hechos, cortos (cuánta gente ya lo dice la etiqueta); la ronda, quién
+  // avisa, si ya te han visto. Los cierres y el corchete, como los dice el motor.
+  function prevPedir(e, r, mitad) {
+    const out = [];
+    const salvo = e.da >= 3 ? " (con tanta gente, puede que no)" : "";
+    if (r) out.push(r === s.lugar ? `La ronda está aquí: si pides, te ve${salvo}.` : `La ronda está ${TX.en(L[r].nombre)} y vigila el barrio: si pides, te ve${salvo}.`);
+    const a = L[s.lugar].aviso;
+    out.push(a >= 2 ? `Si te ven pedir, ${VIGIA[s.lugar] || "alguien"} avisa enseguida a la ronda.` : a === 1 ? "Si te ven pedir, puede que alguien avise a la ronda." : "Aquí nadie avisa a la ronda.");
+    if (s.pedidoHoy.some((p) => p.lugar === s.lugar)) out.push("Ya te han visto pedir aquí hoy.");
+    else if (E.hayQuejas(s, s.lugar)) out.push("Hace poco han visto pedir aquí a otro.");
+    if (mitad) out.push("Empiezas a mitad de franja: con las campanas se mueve la ronda, y puede llegar mientras pides.");
+    for (const l of E.previsionPedir(s)) if (/corchete|diputados de la parroquia|alguaciles del Estudio/.test(l)) out.push(l);
+    return out;
+  }
   // lo que sabes de este sitio (al tocar la fachada o «Mirar este sitio»)
   function tarjetaSitio(id) {
     const v = M.verDe(s, id), lin = [];
@@ -1102,7 +1132,7 @@
     // (1-dic) si te han echado los diputados o los del Estudio, qué llave te deja pasar y dónde se compra
     const tipoEchan = !s.conPresion ? null : u.titulo === "Te echan de la calle" ? "parroquia" : u.titulo === "Te echan de las Escuelas" ? "estudio" : null;
     const llave = tipoEchan ? E.llaveTxt(s, tipoEchan) : "";
-    return `<div class="j-carta res ${u.tono}"><div class="v-tit"><h3>${esc(u.titulo)}</h3></div>${u.lineas.map((x) => `<p>${esc(x)}</p>`).join("")}${llave ? `<p class="j-llave">${esc(llave)}</p>` : ""}
+    return `<div class="j-carta res ${u.tono}"><div class="v-tit"><h3>${esc(u.titulo)}</h3></div>${u.lineas.map((x) => `<p>${esc(x)}</p>`).join("")}${u.pie ? `<p class="j-pie">${esc(u.pie)}</p>` : ""}${llave ? `<p class="j-llave">${esc(llave)}</p>` : ""}
       <div class="btns">${btn("seguir", "Seguir", u.tono === "mal" ? "" : "o sigue andando", { cls: "primary", tecla: "Intro" })}</div></div>`;
   }
   // el mapa (M): lo que sabes de la ciudad; eliges destino y camino
@@ -1301,12 +1331,16 @@
   function pantallaNoche() {
     let h = cabecera() + `<div class="wrap"><h2>Noche del día ${s.dia}</h2>`;
     if (s.duerme === "carcel") return h + `<div class="panel res mal"><p>Duermes en la cárcel. El pan${s.conTretas ? " y las blancas" : ""} te lo han quitado.</p></div><div class="btns">${btn("cenar", "Seguir", "", { cls: "primary", data: { n: 0 } })}</div></div>`;
-    const donde = s.duerme === "posada" ? `Duermes en el pajar del mesón, en ${L[s.lugar].nombre}. La ronda de noche no entra en las posadas.` : s.duerme === "portal" ? `Duermes en un portal de ${L[s.lugar].nombre}, dentro de la muralla.` : `${s.bajaRibera ? (s.bajaDe === "puente" ? "En el puente no se puede dormir: toda la noche pasan carros y el portazguero echa a los que se tumban. Bajas a la ribera. " : "En la orilla no hay donde echarse. Bajas a la ribera. ") : ""}Duermes al raso en la ribera, fuera de la muralla.`;
+    const donde = s.duerme === "posada" ? `Duermes en el pajar del mesón, en ${L[s.lugar].nombre}. La ronda de noche no entra en las posadas.` : s.duerme === "portal" ? `Duermes en un portal ${TX.de(L[s.lugar].nombre)}, dentro de la muralla.` : `${s.bajaRibera ? (s.bajaDe === "puente" ? "En el puente no se puede dormir: toda la noche pasan carros y el portazguero echa a los que se tumban. Bajas a la ribera. " : "En la orilla no hay donde echarse. Bajas a la ribera. ") : ""}${TX.ribera(s, (s.nocheTuyos || []).some((x) => x.presente), !!s.bajaRibera)}`;
     const fiebre = s.llaga && s.llaga === s.dia;
-    h += `<div class="panel"><p>${esc(donde)}</p><p>Tienes <b>${s.pan}</b> ${s.pan === 1 ? "pedazo" : "pedazos"} de pan. Una ración son 2 pedazos. Puedes guardar hasta ${P.panMax}.</p>${s.trabajoHoy ? `<p>Estás molido del trabajo: −${P.trabajo.cansancio} de cuerpo esta noche.</p>` : ""}</div>`;
+    h += `<div class="panel"><p>${esc(donde)}</p>${s.duerme === "raso" ? `<p class="small muted">Fuera de la muralla: la ronda de noche no baja.</p>` : ""}<p>Tienes <b>${s.pan}</b> ${s.pan === 1 ? "pedazo" : "pedazos"} de pan. Una ración son 2 pedazos. Puedes guardar hasta ${P.panMax}.</p>${s.trabajoHoy ? `<p>Estás molido del trabajo: −${P.trabajo.cansancio} de cuerpo esta noche.</p>` : ""}</div>`;
     if (E.puedeLlaga(s)) {
-      const viejo = s.viejo === 1 ? "Junto al fuego, un viejo se descubre la pierna: una llaga abierta, en carne viva. «Esta me da de comer. Ranúnculo y sal, un trapo sucio encima, y no dejarla cerrar nunca.»" : "El viejo de la llaga duerme a tu lado, con la pierna al aire.";
-      h += `<div class="panel"><p>${esc(viejo)}</p></div><div class="btns">${btn("llaga", "Hacerte una llaga como la suya", "no la dejarás cerrar")}</div>`;
+      // (3-dic) el viejo: una conversación, no un botón más. Habla él; tú contestas; si dices que sí, antes te avisa.
+      const kv = `${s.anio}|${s.dia}`, paso = ui.viejo && ui.viejo.k === kv ? ui.viejo.paso : 0;
+      const V = TX.viejo;
+      if (paso === 0) h += `<div class="panel"><p>${esc(s.viejo === 1 ? V.primera : V.otra)}</p></div><div class="btns">${btn("viejo", "«Enséñame»", "", { data: { paso: "aviso" } })}${btn("viejo", "«Déjalo, abuelo»", "", { data: { paso: "no" } })}</div>`;
+      else if (paso === "aviso") h += `<div class="panel"><p>${esc(s.viejo === 1 ? V.primera : V.otra)}</p><p>${esc(V.aviso)}</p></div><div class="btns">${btn("llaga", "«Hazme la llaga»", "no la dejarás cerrar")}${btn("viejo", "«Mejor no»", "", { data: { paso: "no" } })}</div>`;
+      else h += `<div class="panel"><p class="muted">${esc(V.no)}</p></div>`;
     } else if (fiebre) h += `<div class="panel res mal"><p>Te frotas la pierna con ranúnculo y sal hasta que se abre la carne. Arde. El viejo te ata un trapo encima.</p><p>Esta noche, fiebre: −${-P.llaga.cuerpo} de cuerpo.</p></div>`;
     // las tretas: el mesón, te roban la ropa buena, alguien te ofrece una, quedas con uno de los tuyos para el muerto
     if (s.conTretas) {
@@ -1567,6 +1601,7 @@
     cerrarSitio() { ui.sitio = null; },
     cenar(d) { E.cenar(s, +d.n || 0); if (s.fase === "fin") guardarEnHistorial(); },
     llaga() { E.hacerLlaga(s); },
+    viejo(d) { ui.viejo = { k: `${s.anio}|${s.dia}`, paso: d.paso }; },
     dar(d) { E.darPan(s, d.id, +d.n || 1); },
     nueva() { ui.pantalla = "inicio"; },
     inicio() { cerrarModal(); ui.pantalla = "inicio"; },

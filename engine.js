@@ -4,6 +4,9 @@
  * Todo el azar sale de la semilla: el mundo (gente, pobres, ronda) es el mismo en las dos pruebas con la misma semilla;
  * las tiradas de tus acciones van aparte. */
 (function () {
+  // los textos del mundo y del narrador van aparte (textos.js); en node se cargan aquí
+  if (!window.TEXTOS && typeof require === "function") require("./textos.js");
+  const TX = window.TEXTOS;
   const R = window.RULES;
   const P = R.PARAMS;
   const FIN = R.RATOS * R.FRANJAS.length;
@@ -389,7 +392,7 @@
         return true;
       }
       if (cubre) s.llagaPasadas = (s.llagaPasadas || 0) + 1;
-      s.aviso = { texto: corch ? (cubre ? "Hay un corchete aquí. Te mira la pierna y no te dice nada." : "Hay un corchete aquí, vigilando. Pasas sin que te pare.") : cubre ? `La ronda está ${donde}. El alguacil te mira la pierna y sigue su camino.` : `La ronda está ${donde}. Pasas sin que te paren.`, tono: "mal" };
+      s.aviso = { texto: corch ? (cubre ? "Hay un corchete aquí. Te mira la pierna y no te dice nada." : "Hay un corchete aquí, vigilando. Pasas sin que te pare.") : TX.pasas(s, { cubre, lugar: destino, donde: r === destino ? null : L[r].nombre }), tono: "mal" };
     } else if (mv.tipo !== "libre") {
       s.aviso = { texto: `Llegas a ${L[destino].nombre}.`, tono: "neutro" };
     }
@@ -410,21 +413,19 @@
     const pierna = s.llaga && LL.protege && (s.llagaPasadas || 0) >= LL.protege;
     // lo que dice el alguacil: si ya se sabe la llaga y además te esperaba por tu costumbre, dice las dos cosas
     const contado = sabia && (s.rondasContado || {})[kf];
-    const dice = pierna && sabia ? `«Otra vez tú, el de la pierna. Esa llaga ya me la sé, y ${contado ? "ya me han contado dónde pides" : "sabía que te encontraría aquí"}»`
-      : pierna ? "«Otra vez tú, el de la pierna. Esa llaga ya me la sé»"
-      : sabia ? (contado ? "«Ya me han contado dónde pides»" : "«Sabía que te encontraría aquí»") : null;
+    const dice = TX.diceAlguacil(pierna, sabia, contado);
     // con la cadena (j0.11): a la mujer no la detiene: la echa, y si ya la conoce, la azota y la echa; al que azotaron
     // otro verano le mira la espalda (es como si le conociera); al hombre sano que no conoce lo manda a las obras sin paga
     // al que buscan por ladrón no lo para la ronda de pobres: lo prende la justicia (hombre o mujer)
-    if (s.buscado) { prender(s, "le reconoce la ronda", [`En ${L[r].nombre} te para el alguacil. Te mira despacio: ${senas(s)}.`]); return; }
+    if (s.buscado) { prender(s, "le reconoce la ronda", [`${TX.En(L[r].nombre)} te para el alguacil. Te mira despacio: ${senas(s)}.`]); return; }
     const mujer = rasgos(s) && !esHombre(s);
     // la espalda azotada (con la cadena) y la oreja cortada se leen aunque no te conozcan la cara
     const espalda = !s.conocido && ((rasgos(s) && !!s.azotado) || (!!s.oreja && (HU.oreja || {}).conoce));
     if ((s.conocido || espalda) && !mujer) {
-      detener(s, "parado", [espalda && s.oreja ? `En ${L[r].nombre} te para el alguacil. Te aparta el pelo y te ve la oreja: «A ti ya te ha leído la justicia». Te llevan a la cárcel.`
-        : espalda ? `En ${L[r].nombre} te para el alguacil. Te levanta la camisa y te mira la espalda: «Tú ya has pasado por mis manos». Te llevan a la cárcel.`
+      detener(s, "parado", [espalda && s.oreja ? `${TX.En(L[r].nombre)} te para el alguacil. Te aparta el pelo y te ve la oreja: «A vos ya os ha leído la justicia». Te llevan a la cárcel.`
+        : espalda ? `${TX.En(L[r].nombre)} te para el alguacil. Te levanta la camisa y te mira la espalda: «Vos ya habéis pasado por mis manos». Te llevan a la cárcel.`
         : pierna ? `El alguacil se planta delante: ${dice}. Te llevan a la cárcel.`
-        : dice ? `El alguacil te reconoce: ${dice}. Te llevan a la cárcel.` : "El alguacil te reconoce: ya te tenían visto. Te llevan a la cárcel."]);
+        : dice ? `El alguacil te reconoce: ${dice}. Te llevan a la cárcel.` : "El alguacil te reconoce: «Otra vez vos. Ya os lo dije». Te llevan a la cárcel."]);
       return;
     }
     if (rasgos(s) && !mujer && !s.llaga && s.cuerpo >= (CA.obrasForzadas || 99)) { obrasForzadas(s, r, dice); return; }
@@ -439,26 +440,17 @@
     apunta(s, "echado", azota ? `Te para la ronda en ${L[antes].corto}, te azotan y te echan de la ciudad.` : `Te para la ronda en ${L[antes].corto} y te echan de la ciudad.`);
     if (azota) {
       resultado(s, "Te para la ronda", [
-        conocia ? `En ${L[r].nombre} te para el alguacil y te reconoce: «¿Otra vez tú? Te dije que no volvieras».` : `En ${L[r].nombre} te para el alguacil. Te baja el cuello de la camisa y te mira la espalda: «Tú ya has pasado por mis manos».`,
-        "Te azotan allí mismo, a la vista de todos, y te echan por la puerta al puente. Pierdes media franja.",
+        conocia ? `${TX.En(L[r].nombre)} te para el alguacil y te reconoce: «¿Otra vez vos? Os dije que no volvierais».` : `${TX.En(L[r].nombre)} te para el alguacil. Te baja el cuello de la camisa y te mira la espalda: «Vos ya habéis pasado por mis manos».`,
+        "Te azotan allí mismo, delante de todos, y te echan por la puerta al puente.",
         "La espalda te arde.",
       ], "mal");
+      s.ultimo.pie = "−3 ratos · azotes";
       return;
     }
-    if (mujer) {
-      resultado(s, "Te para la ronda", [
-        dice ? `En ${L[r].nombre} te para el alguacil: ${dice}. Le dices de dónde eres y adónde vas.` : `En ${L[r].nombre} te para el alguacil. Le dices de dónde eres y adónde vas.`,
-        "No te detiene: te acompaña hasta la puerta y te echa al puente. Pierdes media franja.",
-        "Ya te conoce la cara.",
-      ], "mal");
-      return;
-    }
-    resultado(s, "Te para la ronda", [
-      // la cuarta vez con la llaga, aunque aún no te tenga fichado, el alguacil ya se la sabe
-      dice ? `En ${L[r].nombre} te para el alguacil: ${dice}. Le dices de dónde eres y adónde vas.` : `En ${L[r].nombre} te para el alguacil. Le dices de dónde eres y adónde vas.`,
-      "No te detiene: te acompaña hasta la puerta y te echa al puente. Pierdes media franja.",
-      "Ya te conoce la cara. Si vuelve a pararte, te lleva a la cárcel.",
-    ], "mal");
+    // la primera vez (hombre o mujer): de dónde sois y de qué vivís; la cuarta vez con la llaga, aunque aún no te tenga
+    // fichado, el alguacil ya se la sabe
+    resultado(s, "Te para la ronda", TX.primeraParada(L[r].nombre, dice, mujer), "mal");
+    s.ultimo.pie = `−3 ratos · ya te conocen la cara · la próxima, ${mujer ? "azotes" : "cárcel"}`;
   }
   // el hombre sano al que para la ronda sin conocerle: a las obras, sin paga, hasta la noche (j0.11)
   function obrasForzadas(s, r, dice) {
@@ -470,10 +462,11 @@
     s.lugar = "ribera";
     s.trabajoHoy = true; // acaba molido, como el que trabaja
     resultado(s, "Te para la ronda", [
-      `En ${L[r].nombre} te para el alguacil${dice ? `: ${dice}` : ""}. Te mira los brazos: «Mozo sano y sin oficio. A las obras, que trabajo hay».`,
+      `${TX.En(L[r].nombre)} te para el alguacil${dice ? `: ${dice}` : ""}. Te mira los brazos: «Mozo sano y sin oficio. A las obras, que trabajo hay».`,
       "Te tienen cargando piedra en las obras de la catedral hasta completas, sin paga. Al anochecer te echan por la Puerta del Río y bajas a la ribera.",
-      "Ya te conoce la cara. Si vuelve a pararte, te lleva a la cárcel.",
+      "Al soltarte, el alguacil: «Ya tengo vuestra cara. La próxima, a la cárcel».",
     ], "mal");
+    s.ultimo.pie = "sin paga hasta completas · ya te conocen la cara · la próxima, cárcel";
   }
 
   function detener(s, motivo, lineas) {
@@ -486,15 +479,14 @@
     s.hoy.perdido += FIN - s.t;
     s.t = FIN;
     const extra = [];
-    if (pan) extra.push(`Te quitan el pan (${pan} ${pan === 1 ? "pedazo" : "pedazos"}).`);
+    if (pan) extra.push("El corchete se guarda tu pan.");
     if (s.conTretas) quitarTodo(s, extra);
     // desde la pragmática de 1552 (en el juego, desde el verano de 1553), al hombre lo mandan a galeras (j0.11);
     // con la vergüenza, como dice la pragmática, y a la primera (j0.13)
     if (galeras(s, esHombre(s))) { s.galeras = true; extra.push(`${s.detenciones === 1 ? "Es la primera vez que te prenden, y basta. " : ""}El alcalde no te manda azotar: a la vergüenza y cuatro años de galeras, como manda la pragmática a los vagabundos. Mañana te sacan a la vergüenza y sales con la cadena de galeotes.`); }
-    else if (s.detenciones >= P.detencionesMax) extra.push(`Detención ${s.detenciones} de ${P.detencionesMax}: mañana te sacan de la ciudad con destierro.`);
-    else if (s.detenciones === 2) extra.push(`Detención 2 de ${P.detencionesMax}: esta noche te azotan. A la tercera, destierro.`);
-    else extra.push(`Detención 1 de ${P.detencionesMax}: pasas la noche en la cárcel y mañana te sueltan en la puerta. A la segunda, azotes; a la tercera, destierro.`);
+    else extra.push(TX.alcalde(s.detenciones, P.detencionesMax));
     resultado(s, "Te detienen", lineas.concat(extra), "mal");
+    s.ultimo.pie = s.galeras ? `detención ${s.detenciones} de ${P.detencionesMax} · galeras` : TX.pieDetencion(s.detenciones, P.detencionesMax, pan);
   }
 
   // con los cierres, antes de pedir pueden pedirte la cédula
@@ -554,10 +546,13 @@
         : `Pides en ${L[lugar].nombre} con la ronda ${donde === lugar ? "delante" : "en el barrio"}. Te ve.`;
       apunta(s, "pillado", `Empieza a pedir en ${L[lugar].corto}. ${l1}`, { pillado, t: t0 });
       const kp = `${s.dia}|${pillado === "llega" ? f0 + 1 : f0}`;
-      const lin = [l1];
-      if (esTuCostumbre(s, kp)) lin.push((s.rondasContado || {})[kp] ? "«Ya me han contado dónde pides», dice el alguacil." : "«Sabía que te encontraría aquí», dice el alguacil.");
+      // lo que se lee: el corchete, como estaba; la ronda, con el alguacil hablando (de vos)
+      const lin = [corch ? l1 : TX.pillado(s, { llega: pillado === "llega", nom: donde !== lugar ? L[donde].nombre : null })];
+      const quien = corch ? "el corchete" : "el alguacil";
+      const sabia = esTuCostumbre(s, kp);
+      if (sabia) lin.push(`${TX.costumbre((s.rondasContado || {})[kp])}, dice ${quien}.`);
       if (s.buscado) { lin.push(`El alguacil te mira despacio: ${senas(s)}.`); prender(s, "pidiendo, le reconoce la ronda", lin); return true; }
-      lin.push("Pedir está prohibido en la ciudad desde la orden de pobres.");
+      lin.push(TX.cedula(s, quien, sabia));
       detener(s, pillado === "llega" ? "pidiendo, llegó la ronda" : "pidiendo delante de la ronda", lin);
       return true;
     }
@@ -565,15 +560,15 @@
     s.hoy.panPedido += gana - sobra;
     if (s.conPresion && gana) { const k = `${lugar}|${f0}`; s.presion.saca[k] = (s.presion.saca[k] || 0) + gana; } // adónde irán los diputados
     const lin = [];
-    if (gana === 0) lin.push(`Pides en ${L[lugar].nombre}. No te dan nada.`);
-    else if (s.llaga) lin.push(`Pides en ${L[lugar].nombre} con la pierna al aire. Te dan ${gana === 1 ? "un pedazo de pan" : gana + " pedazos de pan"}, sin mirarte a la cara.`);
-    else lin.push(`Pides en ${L[lugar].nombre}. Te dan ${gana === 1 ? "un pedazo de pan" : gana + " pedazos de pan"}.`);
+    const mujer = rasgos(s) && !esHombre(s);
+    if (gana === 0) lin.push(TX.niegan(s, { mujer, sano: !mujer && !s.llaga && s.cuerpo >= 4, pobres: !!e0.pobres, escasez: escasez(s, s.dia), yoHombre: esHombre(s) }));
+    else lin.push(TX.dan(s, { lugar, gana, llaga: !!s.llaga, f: f0 }));
     if (sobra) lin.push(`No te cabe todo en el hatillo: se pierde${sobra === 1 ? " un pedazo" : "n " + sobra + " pedazos"}.`);
     const rFin = rondaEnTuZona(s);
-    if (r1zona && seg2 > 0) lin.push(c1 && !(r1 && !porTuAviso && zonaDe(s, r1) === zonaDe(s, lugar)) ? "Mientras pedías ha llegado el corchete que vigila aquí, pero no te ha visto." : `Mientras pedías ha llegado la ronda${r1zona !== lugar ? ` (${L[r1zona].corto})` : ""}, pero no te ha visto.`);
-    else if (rFin) lin.push(`Al acabar, ves llegar a la ronda${rFin !== lugar ? ` a ${L[rFin].nombre}` : ""}.${s.rondasPorque[`${s.dia}|${franja(s.t)}`] === "aviso" && rFin === lugar ? " Alguien ha avisado." : ""}`);
-    if (aviso === 0) lin.push("Nadie va a avisar.");
-    else if (!rFin) lin.push(aviso >= 2 ? "Te han visto, y aquí avisan enseguida." : "Alguien te ha visto.");
+    if (r1zona && seg2 > 0) lin.push(c1 && !(r1 && !porTuAviso && zonaDe(s, r1) === zonaDe(s, lugar)) ? "Mientras pedías ha llegado el corchete que vigila aquí, pero no te ha visto." : `Mientras pedías ha llegado la ronda${r1zona !== lugar ? ` ${TX.a(L[r1zona].nombre)}` : ""}. No te ha visto.`);
+    else if (rFin) lin.push(s.rondasPorque[`${s.dia}|${franja(s.t)}`] === "aviso" && rFin === lugar ? TX.rondaAlAcabar(s, lugar, gana > 0) : `Al acabar, ves llegar a la ronda${rFin !== lugar ? ` ${TX.a(L[rFin].nombre)}` : ""}.`);
+    if (aviso === 0) lin.push(TX.nadieAvisa(s, lugar));
+    else if (!rFin) lin.push(TX.visto(s, lugar, aviso));
     apunta(s, "pedir", `Pide en ${L[lugar].corto} (${GENTE_TXT[e0.da]}): ${gana} ${gana === 1 ? "pedazo" : "pedazos"}.`, { gana, da: e0.da, t: t0 });
     resultado(s, gana ? "Te dan algo" : "Nada", lin, gana ? "bien" : "neutro");
     return true;
@@ -586,7 +581,7 @@
   // Las palancas que no se eligieron (olla, ropa, oreja, restituir…) siguen en rules.js para los bots; están apagadas.
   const dondeHurto = () => (HU.donde || {})[HU.que] || {};
   // lo que te dice el alguacil cuando te reconoce: por las señas que dio quien te vio, o por lo que contó quien te vendió
-  const senas = (s) => (s.buscadoPor === "malsin" ? "«A ti te conozco yo de oídas: alargas la mano en los puestos. A ti te busca la justicia»" : "«Tú eres el de las señas. A ti te busca la justicia»");
+  const senas = (s) => TX.senas(s.buscadoPor === "malsin");
   // en qué franjas se puede hurtar en un sitio ese día: los jueves de mercado, la plaza tiene puestos hasta nona (j0.13)
   function franjasHurto(s, lugar, d) {
     const fs = dondeHurto()[lugar] || [];
@@ -989,9 +984,9 @@
       else if (s.senasTreta[id] >= TR.catalogo - 1 && senasAntes < TR.catalogo - 1) lin.push("Un vecino se te queda mirando: «A ese lo he visto yo antes».");
     }
     const rFin = rondaEnTuZona(s);
-    if (rFin) lin.push(`Al acabar, ves llegar a la ronda${rFin !== lugar ? ` a ${L[rFin].nombre}` : ""}.${s.rondasPorque[`${s.dia}|${franja(Math.min(s.t, FIN - 1))}`] === "aviso" && rFin === lugar ? " Alguien ha avisado." : ""}`);
-    if (aviso === 0) lin.push("Nadie va a avisar.");
-    else if (!rFin) lin.push(aviso >= 2 ? "Te han visto, y avisarán a la ronda." : "Alguien te ha visto.");
+    if (rFin) lin.push(s.rondasPorque[`${s.dia}|${franja(Math.min(s.t, FIN - 1))}`] === "aviso" && rFin === lugar ? TX.rondaAlAcabar(s, lugar, !!(pan || bl || panTuyo)) : `Al acabar, ves llegar a la ronda${rFin !== lugar ? ` ${TX.a(L[rFin].nombre)}` : ""}.`);
+    if (aviso === 0) lin.push(TX.nadieAvisa(s, lugar));
+    else if (!rFin) lin.push(TX.visto(s, lugar, aviso));
     apunta(s, "treta", `Pide con ${t.nombre} en ${L[lugar].corto} (${GENTE_TXT[e0.da]}): ${pan} ${pan === 1 ? "pedazo" : "pedazos"}, ${bl} blancas${misa ? ", en misa" : ""}.`, { treta: id, gana: total, pan: pan - sobra, panBruto: pan, blancas: bl, da: e0.da, t: t0, misa });
     resultado(s, pan || bl || panTuyo ? "Te dan algo" : "Nada", lin, pan || bl || panTuyo ? "bien" : "neutro");
     return true;
@@ -1530,7 +1525,7 @@
       comido = clamp(n | 0, 0, Math.min(2, s.pan));
       s.pan -= comido;
       dc += P.cena[comido];
-      lin.push(comido === 2 ? "Cenas una ración entera." : comido === 1 ? "Cenas media ración." : "Te acuestas sin cenar.");
+      lin.push(TX.cena(comido));
       if (s.trabajoHoy) { dc -= P.trabajo.cansancio; lin.push("Estás molido del trabajo."); }
       if (s.duerme === "posada") {
         lin.push(`Duermes en el pajar del mesón, en ${L[s.lugar].nombre}. La ronda de noche no entra en las posadas.`);
@@ -1547,7 +1542,7 @@
           if (!ladron || HU.cuenta) s.detenciones++;
           s.conocido = true;
           const pan = s.pan; s.pan = 0;
-          lin.push(`De madrugada, la ronda te encuentra durmiendo en un portal de ${L[s.lugar].nombre}. Te llevan a la cárcel${pan ? " y te quitan el pan" : ""}.`);
+          lin.push(`De madrugada, la ronda te encuentra durmiendo en un portal ${TX.de(L[s.lugar].nombre)}. Te llevan a la cárcel${pan ? " y te quitan el pan" : ""}.`);
           if (s.conTretas) quitarTodo(s, lin);
           if (ladron) {
             s.hurtos = (s.hurtos || 0) + 1; s.buscado = false; s.ropa = false;
@@ -1558,15 +1553,14 @@
             else { const x = penaNoche(s, lin); dc += x.dc; azotes = azotes || x.azotes; }
           } else {
           // no lo explica el juego: lo dice el alguacil, y solo cuando hay algo que decir
-          if (rn.nivel === "vigilada") lin.push("«Ya me han dicho que andabas pidiendo por aquí», dice el alguacil.");
-          else if (rn.nivel === "pobres") lin.push("«Venimos a limpiar esto de pordioseros. Tú también vienes», dice el alguacil.");
+          if (TX.rondaNoche[rn.nivel]) lin.push(TX.rondaNoche[rn.nivel]);
           apunta(s, "detenido", `Detenido de noche en ${L[s.lugar].corto}. Detención ${s.detenciones} de ${P.detencionesMax}.`, { motivo: "de noche" });
           if (galeras(s, esHombre(s))) { s.galeras = true; lin.push(`Por la mañana el alcalde te condena a la vergüenza y a cuatro años de galeras, como manda la pragmática a los vagabundos${s.detenciones === 1 ? ". Basta la primera vez" : ""}.`); }
-          else if (s.detenciones === 2) { dc += P.carcel.azotes; azotes = true; s.azotado = true; s.verdugo = true; lin.push(`Detención 2 de ${P.detencionesMax}: te azotan. A la tercera, destierro.`); }
-          else if (s.detenciones === 1) lin.push(`Detención 1 de ${P.detencionesMax}. A la segunda, azotes; a la tercera, destierro. Ya te tienen fichado.`);
+          else if (s.detenciones === 2) { dc += P.carcel.azotes; azotes = true; s.azotado = true; s.verdugo = true; lin.push(TX.alcaldeNoche(2)); }
+          else if (s.detenciones === 1) lin.push(TX.alcaldeNoche(1));
           }
-        } else lin.push(`Duermes en un portal de ${L[s.lugar].nombre}. Nadie te molesta.`);
-      } else lin.push("Duermes al raso en la ribera.");
+        } else lin.push(`Duermes en un portal ${TX.de(L[s.lugar].nombre)}. Nadie te molesta.`);
+      } else lin.push(TX.ribera(s, (s.nocheTuyos || []).some((x) => x.presente)));
       if (s.conTretas && s.robada) lin.push(s.robada);
     }
     if (s.azotesHoy) { dc += P.carcel.azotes * s.azotesHoy; azotes = true; lin.push("La espalda te arde de los azotes."); } // la mujer azotada por la calle (j0.11)
@@ -2178,10 +2172,10 @@
       x.iPide = x.lineas.length; // lo que cuenta va antes de lo que pide
       if (tu.pan < 2) {
         x.pide = Math.min(TU.pide || 2, 2 - tu.pan);
-        x.lineas.push(tu.pan === 0 ? `${tu.nombre} no ha sacado nada para cenar${grado ? ` y ${grado}` : ""}. Te pide pan.` : `${tu.nombre} solo tiene un pedazo${grado ? ` y ${grado}` : ""}. Te pide otro.`);
+        x.lineas.push(...TX.tuyoPide(s, tu, { yoHombre: esHombre(s), tengoPan: s.pan > 0 }));
         // «¿Tampoco hoy?» solo si la última vez que te pidió se lo negaste teniendo pan
         if (TU.trato === "malsinar" && tu.avisado && tu.cuerpo <= TU.malsinarCuerpo) x.lineas.push(tu.ultimaNegada ? `${tu.nombre} te mira: «¿Tampoco hoy?».` : `${tu.nombre} te mira: «Acuérdate de lo que te dije».`);
-      } else if (grado) x.lineas.push(tu.cuerpo <= 1 ? `${tu.nombre} no se tiene en pie.` : `A ${tu.nombre} se ${tu.el ? "le" : "la"} ve ${tu.cuerpo === 2 ? "muy " : ""}flac${a}.`);
+      } else if (grado) x.lineas.push(TX.tuyoSeVe(tu));
       if (TU.devuelve && (tu.debe || 0) > 0 && s.pan < 2 && tu.pan >= 2) {
         tu.pan--; tu.debe--; s.pan++;
         x.lineas.push(`${tu.nombre} te da un pedazo: «Hoy por ti».`);
@@ -2204,14 +2198,14 @@
     for (let f = 0; f < R.FRANJAS.length; f++) {
       const sinF = [];
       for (const g of tu.hoy.log.filter((x) => x.f === f)) {
-        if (g.tipo === "pide") frases.push(`A ${fr(f)} pedí en ${L[g.lugar].nombre}: ${g.gana ? (g.gana === 1 ? "un pedazo" : g.gana + " pedazos") : "nada"}.`);
-        else if (g.tipo === "echado") frases.push(`A ${fr(f)} me paró el alguacil en ${L[g.lugar].nombre} y me echó de la ciudad.`);
-        else if (g.tipo === "detenido") frases.push(`A ${fr(f)} me cogió la ronda en ${L[g.lugar].nombre}.`);
-        else if (g.tipo === "azotada") frases.push(`A ${fr(f)} me paró el alguacil en ${L[g.lugar].nombre}, me azotaron allí mismo y me echó de la ciudad.`);
-        else if (g.tipo === "obras") frases.push(`A ${fr(f)} me paró el alguacil en ${L[g.lugar].nombre} y me mandó a cargar piedra a las obras hasta la noche, sin paga.`);
+        if (g.tipo === "pide") frases.push(`A ${fr(f)} pedí ${TX.en(L[g.lugar].nombre)}: ${g.gana ? (g.gana === 1 ? "un pedazo" : g.gana + " pedazos") : "nada"}.`);
+        else if (g.tipo === "echado") frases.push(`A ${fr(f)} me paró el alguacil ${TX.en(L[g.lugar].nombre)} y me echó de la ciudad.`);
+        else if (g.tipo === "detenido") frases.push(`A ${fr(f)} me cogió la ronda ${TX.en(L[g.lugar].nombre)}.`);
+        else if (g.tipo === "azotada") frases.push(`A ${fr(f)} me paró el alguacil ${TX.en(L[g.lugar].nombre)}, me azotaron allí mismo y me echó de la ciudad.`);
+        else if (g.tipo === "obras") frases.push(`A ${fr(f)} me paró el alguacil ${TX.en(L[g.lugar].nombre)} y me mandó a cargar piedra a las obras hasta la noche, sin paga.`);
         else if (g.tipo === "trabajo") frases.push(`A ${fr(f)} me cogieron de peón en las obras: ${P.trabajo.paga} pedazos.`);
-        else if (g.tipo === "hurto") frases.push(`A ${fr(f)} cogí pan de un puesto en ${L[g.lugar].nombre}. ` + (g.visto ? "Me vieron la cara: me andarán buscando." : g.perdona ? "El panadero me vio. Me miró y se volvió para otro lado." : "No me vio nadie."));
-        else if (g.ronda) frases.push(`A ${fr(f)} vi la ronda en ${L[g.lugar].nombre}.`);
+        else if (g.tipo === "hurto") frases.push(`A ${fr(f)} cogí pan de un puesto ${TX.en(L[g.lugar].nombre)}. ` + (g.visto ? "Me vieron la cara: me andarán buscando." : g.perdona ? "El panadero me vio. Me miró y se volvió para otro lado." : "No me vio nadie."));
+        else if (g.ronda) frases.push(`A ${fr(f)} vi la ronda ${TX.en(L[g.lugar].nombre)}.`);
         else if (!sinF.includes(g.lugar)) sinF.push(g.lugar);
         if (!["echado", "detenido", "obras", "azotada"].includes(g.tipo)) items.push({ dia: d, f, lugar: g.lugar, ronda: !!g.ronda });
       }
@@ -2230,7 +2224,7 @@
         const otros = DENTRO.filter((l) => l !== real);
         const dicho = cierto ? real : otros[Math.floor(mundo(s, `oidasL|${tu.id}|${d}`) * otros.length)];
         if (tu.hoy.log.some((g) => g.f === ff && g.lugar === dicho)) return { lineas: out, items: it }; // eso lo vio él: no hace falta que se lo digan
-        out.push(`Dice que le han dicho que a ${fr(ff)} la ronda andaba por ${L[dicho].nombre}.`);
+        out.push(`Dice que le han dicho que a ${fr(ff)} la ronda andaba ${TX.por(L[dicho].nombre)}.`);
         it.push({ dia: d, f: ff, lugar: dicho, ronda: true, oidas: true });
       }
     }
@@ -2305,7 +2299,7 @@
             else if (tu.detenciones === 2) { dc += P.carcel.azotes; azotes = true; tu.azotado = true; tu.verdugo = true; }
             tu.ayer = ayerLadron || `${tu.nombre}: «Anoche la ronda me sacó de un portal${azotes ? " y me azotaron" : ""}».`;
             tu.lugar = "puerta";
-          } else tu.ayer = `${tu.nombre}: «Anoche dormí en un portal de ${L[tu.lugar].nombre}».`;
+          } else tu.ayer = `${tu.nombre}: «Anoche dormí en un portal ${TX.de(L[tu.lugar].nombre)}».`;
         }
       }
       // si le negaste pan teniéndolo y pasa hambre: la primera vez te avisa; luego puede venderte

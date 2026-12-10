@@ -98,7 +98,7 @@ window.LV_MAPA = (function () {
     if (!v) return null;
     const f = franjaAct(s);
     const ahora = v.dia === s.dia && v.f === f;
-    const edad = ahora ? "en esta franja" : v.dia === s.dia ? "a " + E.nombreFranja(v.f).toLowerCase() : v.dia === s.dia - 1 ? "ayer a " + E.nombreFranja(v.f).toLowerCase() : `el día ${v.dia} a ${E.nombreFranja(v.f).toLowerCase()}`;
+    const edad = ahora ? "en esta franja" : v.dia === s.dia ? "a " + E.nombreFranja(v.f).toLowerCase() : v.dia === s.dia - 1 ? "ayer a " + E.nombreFranja(v.f).toLowerCase() : `${E.elDia ? E.elDia(s, v.dia) : "el día " + v.dia} a ${E.nombreFranja(v.f).toLowerCase()}`;
     return { lugar: v.lugar, op: ahora ? 0.5 : v.dia === s.dia ? 0.42 : v.dia === s.dia - 1 ? 0.3 : 0.22, edad };
   }
   const rondaAqui = (s) => (s.t < E.FIN ? E.rondaEnTuZona(s) : null);
@@ -176,12 +176,15 @@ window.LV_MAPA = (function () {
       if (pedidoAqui(s, id).length) figs += G(x + wx, y + wy, vecino(x + wx, y + wy, true));
       if (r === id) figs += G(x + 24, y + 6, ronda(x + 24, y + 6));
       else if (ult && ult.lugar === id && !(aqui && s.t < E.FIN)) figs += `<g opacity="${ult.op}">${G(x + 24, y + 6, ronda(x + 24, y + 6))}</g>`;
-      // con la presión: el guarda (G), los diputados (D) y el Estudio (E), con su hora; relleno, si es ahora (lo pregonaron)
-      if (s.conPresion && E.cierresActivos) E.cierresActivos(s).filter((c) => c.lugar === id).forEach((c, i) => {
+      // con la presión: el guarda (G), los diputados (D) y el Estudio (E), con su hora; relleno, si es ahora (lo pregonaron).
+      // (10-dic) Sin pregón, solo lo que sabes; desvaído, si es de otro día
+      if (s.conPresion && E.cierresActivos) (E.cierresSabidos ? E.cierresSabidos(s) : E.cierresActivos(s)).filter((c) => c.lugar === id).forEach((c, i) => {
         const ya = s.t < E.FIN && c.f === f, x0 = x + 42 + i * 32, y0 = y - 22;
+        if (c.por && c.por !== "pregón" && c.dia < s.dia) figs += `<g opacity="0.5">`;
         const letra = c.tipo === "puerta" ? "G" : c.tipo === "estudio" ? "E" : "D";
         const hora = ({ 0: "prima", 1: "tercia", 2: "sexta", 3: "nona", 4: "vísp.", 5: "compl." })[c.f];
         figs += `<rect x="${x0}" y="${y0}" width="17" height="17" rx="3" fill="${ya ? "var(--bad)" : "var(--surface)"}" stroke="var(--bad)" stroke-width="1.4"/><text x="${x0 + 8.5}" y="${y0 + 13}" font-size="12" fill="${ya ? "#fff" : "var(--bad)"}" text-anchor="middle" font-weight="700">${letra}</text><text x="${x0 + 8.5}" y="${y0 + 28}" font-size="10" font-weight="700" fill="var(--bad)" text-anchor="middle" paint-order="stroke" stroke="var(--surface)" stroke-width="3">${hora}</text>`;
+        if (c.por && c.por !== "pregón" && c.dia < s.dia) figs += `</g>`;
       });
       if (id === marca) figs += `<g id="m-yo">${G(x - 8, y + 20, yo(x - 8, y + 20, s.llaga))}</g>`;
       const n = ruta.indexOf(id);

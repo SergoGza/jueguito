@@ -144,7 +144,17 @@
   // no hay mercado: es fiesta (en 1545, el único jueves es el Corpus).
   const SOTO_VUELTO = "El convento de los dominicos. Fray Domingo de Soto, que escribió contra la orden de pobres, volvió del concilio hace años: aquí nadie avisa a la ronda. Pero acuden muchos pobres.";
   const VERANOS = [
-    { anio: 1545, calendario: CALENDARIO },
+    {
+      anio: 1545, calendario: CALENDARIO,
+      // (10-dic) el tutorial: los tres días con el viejo, antes del verano (decidido por Sergio, opción B de dos). Son los
+      // días -2, -1 y 0 del motor; el verano sigue empezando el día 1. El 31 de mayo de 1545 es el domingo de la Trinidad
+      // (Pascua, 5 de abril; el Corpus, el jueves siguiente, 4 de junio).
+      prologo: [
+        { dia: -2, fecha: "viernes 29 de mayo", tipo: "laborable" },
+        { dia: -1, fecha: "sábado 30 de mayo", tipo: "laborable" },
+        { dia: 0, fecha: "domingo 31 de mayo", tipo: "domingo", fiesta: "la Trinidad" },
+      ],
+    },
     {
       anio: 1553, galeras: true,
       // Soto volvió a España en enero de 1550 y en septiembre de 1552 ganó la cátedra de prima
@@ -473,6 +483,12 @@
         estudio: { sitios: ["escuelas"], franjas: [1, 3], min: 3 },
       },
     },
+    // (10-dic) la primera partida, con el viejo (claude/tutorial.md, decisiones 1 a 12). Se activa al empezar; las demás
+    // partidas no cambian. dias: los que van antes del verano (del 29 al 31 de mayo).
+    //  sinPregon (decisión 8): los cierres no se pregonan; se saben al verlos, porque te los cuentan o al toparte con ellos.
+    //  avisan (decisión 6): los tuyos ven los cierres y te avisan de día si coincidís, o de noche si dormís en el mismo sitio.
+    //  trueque (decisión 9): de noche, en la ribera, el que pasa hambre te dice que ha visto algo y solo lo cuenta si le das pan.
+    tutorial: { dias: 3, sinPregon: true, avisan: true, trueque: true },
   };
 
   const LICENCIAS = [
@@ -518,7 +534,7 @@
   ];
 
   window.RULES = {
-    version: "j0.13-tretas", CONFIG, FRANJAS, RATOS, DIAS, MODOS, BARRIOS, LUGARES, CAMINOS, CALENDARIO, VERANOS, DIAS_SENALADOS,
+    version: "j0.13-tutorial", CONFIG, FRANJAS, RATOS, DIAS, MODOS, BARRIOS, LUGARES, CAMINOS, CALENDARIO, VERANOS, DIAS_SENALADOS,
     RONDA, PARAMS, LICENCIAS, LICENCIAS_CADENA, LICENCIAS_HURTO, LICENCIAS_TRETAS, LICENCIAS_PRESION,
     // la mesa de los agentes pregunta por PERSONAJES: en el juguete, cada «personaje» es una prueba
     PERSONAJES: [

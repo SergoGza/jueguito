@@ -61,6 +61,16 @@ kbd { font: 600 0.72em system-ui, sans-serif; border: 1px solid var(--line); bor
 .j-op .ico { width: 14px; height: 14px; vertical-align: -2px; margin-right: 5px; }
 .j-prev { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 6px; font-size: 0.9rem; min-height: 2.6em; }
 .j-prev ul { margin: 0; padding-left: 1.1em; }
+/* (10-dic) lo que te dicen (el viejo, uno de los tuyos): una conversación abajo; Intro o clic para seguir */
+.j-dialogo { position: absolute; left: 0; right: 0; margin-inline: auto; bottom: 40px; width: min(600px, calc(100% - 24px)); background: var(--surface); color: var(--ink); border: 2px solid #8a7558; border-radius: 12px; padding: 8px 14px 8px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4); cursor: pointer; z-index: 2; }
+.j-dialogo .quien { font-family: Georgia, serif; font-weight: 700; color: var(--accent); font-size: 0.9rem; }
+.j-dialogo p { margin: 0.3em 0; font-size: 1.02rem; }
+.j-dialogo .pie { border-top: 1px dashed var(--line); padding-top: 4px; font-weight: 600; }
+.j-dialogo .sig { text-align: right; font-size: 0.78rem; color: var(--muted); }
+@media (max-height: 520px) { .j-dialogo { bottom: 6px; padding: 3px 10px 4px; width: min(560px, calc(100% - 16px)); } .j-dialogo p { font-size: 0.86rem; margin: 0.15em 0; } .j-dialogo .quien, .j-dialogo .sig { font-size: 0.72rem; } }
+.j-op.sugerido { border: 2px solid #c9962a; background: var(--sel); }
+.j-viejo { border-top: 1px dashed var(--line); padding-top: 6px; }
+.h-cierres .ci.viejo { border-style: dashed; opacity: 0.7; }
 /* el aviso del motor (comprar, pasar al guarda, cruzarte con la ronda): unos segundos arriba */
 .j-aviso { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); max-width: min(620px, calc(100% - 24px)); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 6px 14px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3); pointer-events: none !important; font-size: 0.95rem; }
 .j-aviso.mal { border: 2px solid var(--bad); background: var(--bad-bg); }

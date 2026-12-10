@@ -5,8 +5,8 @@
  * Las reglas están en rules.js y el motor en engine.js, tal cual: aquí no hay ni una regla. La escena se dibuja con
  * Phaser (lib/phaser.min.js, copiado en el repositorio); el HUD, los menús, el mapa y las pantallas son HTML. */
 (function () {
-  const R = window.RULES, E = window.ENGINE, P = R.PARAMS, HU = P.hurto || {}, TR = P.tretas || {}, M = window.LV_MAPA;
-  const VERSION_JUEGO = "g5";
+  const R = window.RULES, E = window.ENGINE, P = R.PARAMS, HU = P.hurto || {}, TR = P.tretas || {}, M = window.LV_MAPA, V = window.LV_VIEJO;
+  const VERSION_JUEGO = "g6";
   const LS = { partida: "lvg-partida", historial: "lvg-historial", nombre: "lvj-nombre", llaga: "lvg-llaga", tuyos: "lvg-tuyos", cadena: "lvg-cadena", hurto: "lvg-hurto", tretas: "lvg-tretas", presion: "lvg-presion", tema: "lvj-tema" };
   const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } };
@@ -23,12 +23,17 @@
   let s = load(LS.partida, null);
   if (s && (!s.v || !s.hoy)) s = null;
   // escena: el sitio que se está dibujando (casi siempre, donde estás); x: dónde estás en ella
-  const ui = { pantalla: s && s.fase !== "fin" ? "juego" : "inicio", escena: null, x: null, de: null, menu: false, mapa: false, ruta: [], mapaSel: null, viajando: false, sitio: null, hover: null, pose: null };
+  const ui = { pantalla: s && s.fase !== "fin" ? "juego" : "inicio", escena: null, x: null, de: null, menu: false, mapa: false, ruta: [], mapaSel: null, viajando: false, sitio: null, hover: null, pose: null, dialogo: [] };
+  // (10-dic) la dirección de la primera partida (?primera): solo se puede empezar la del viejo
+  const PRIMERA = new URLSearchParams(location.search).has("primera");
   const franjaAct = () => E.franja(Math.min(s.t, E.FIN - 1));
   const enDia = () => !!s && ui.pantalla === "juego" && (s.fase === "dia" || s.fase === "resultado");
   const rondaAqui = () => (s.t < E.FIN ? E.rondaEnTuZona(s) : null);
   // lo que se cuenta para el informe: cuánto se anda, cuánto se mira y cuántas veces se usa el mapa
   function cuenta(k, n) { s.jg = s.jg || {}; s.jg[k] = (s.jg[k] || 0) + (n == null ? 1 : n); }
+  // (10-dic) los días del tutorial van antes del verano (del 29 al 31 de mayo): no cuentan en los diez
+  const tituloDia = () => (s.dia >= 1 ? `Día ${s.dia} de ${R.DIAS}` : "Antes del verano");
+  const nocheTit = () => (s.dia >= 1 ? `Noche del día ${s.dia}` : `Noche del ${E.dia(s).fecha.replace(/^\S+ /, "")}`);
 
   // ================================================================== las escenas
   // Cada sitio, una escena de perfil. ancho: veces la pantalla. salidas: a cada vecino, por la izquierda, por la derecha
@@ -94,6 +99,7 @@
       case "gente": return TX.gente(s, { dentro: L[id].dentro, ok: pd.ok, da: e ? e.da : 0, pobres: !!(e && e.pobres), porque: pd.porque });
       case "yo": return `Tú: cuerpo ${s.cuerpo} de ${E.cuerpoMax(s)}, ${s.pan} ${s.pan === 1 ? "pedazo" : "pedazos"} de pan${s.conTretas ? `, ${s.blancas} ${s.blancas === 1 ? "blanca" : "blancas"}` : ""}${s.conocido ? ", y la ronda ya te conoce la cara" : ""}${s.llaga ? ". Llevas la llaga" : ""}${s.conTretas && s.puesta ? `. Llevas puest${E.TT[s.puesta].puesta.nombre === "la ropa buena" ? "a" : "as"} ${E.TT[s.puesta].puesta.nombre}` : ""}. (E: qué hacer aquí${s.conTretas ? "; T: tus tretas" : ""})`;
       case "vende": return lineaVende(id);
+      case "viejo": return V.linea(s);
       case "panadera": { const m = E.mercadoPan(s).compra; return m ? `La panadera vende pan a ${m.precio} blancas el pedazo${m.ok ? " (E para comprar)" : `: ${m.porque}`}.` : "La panadera."; }
       case "ventera": { const m = E.mercadoPan(s).venta; return m ? `La ventera compra pan a ${m.precio === 1 ? "una blanca" : m.precio + " blancas"} el pedazo${m.ok ? " (E para vender)" : `: ${m.porque}`}.` : "La ventera."; }
       case "guarda": return `Un guarda en la puerta: a esta hora no deja pasar a los pobres, ni entrar ni salir. ${E.llaveAbre(s, "puerta") ? "Llevas la ropa buena puesta: no te mira." : E.llaveTxt(s, "puerta")}`;
@@ -142,6 +148,12 @@
   }
   // los cierres de hoy en un sitio (los que ya han puesto)
   const cierresDe = (id) => (s.conPresion ? E.cierresActivos(s).filter((c) => c.lugar === id) : []);
+  // (10-dic) lo que sabes de los cierres, para la barra, el mapa, las tarjetas y las llaves: con pregón, los de hoy; sin
+  // pregón (la primera partida), lo que has visto, te has topado o te han contado, con de cuándo es (puede haberse movido)
+  const sabidos = () => (s.conPresion ? E.cierresSabidos(s) : []);
+  const edadCierre = (c) => (c.por === "pregón" ? "" : c.dia >= s.dia ? "de hoy" : c.dia === s.dia - 1 ? "de ayer" : `de ${E.elDia(s, c.dia)}`);
+  const fuenteCierre = (c) => (c.por === "pregón" ? "" : `${c.por === "visto" ? "lo viste" : c.por === "topado" ? "te topaste con ellos" : `te lo dijo ${c.por}`}, ${edadCierre(c)}`);
+  const NOMBRE_CIERRE = (c) => (c.tipo === "puerta" ? "El guarda de la puerta" : c.tipo === "estudio" ? "Los alguaciles del Estudio" : "Los diputados de la parroquia");
   function lineaSalida(id, a) {
     const mv = E.opciones(s).movs.find((m) => m.destino === a);
     const sal = ESCENAS[id].salidas[a];
@@ -318,6 +330,13 @@
     guarda: () => (g) => { persona(g, { tunica: 0x55603f, piernas: 0x3a3a2a, sombrero: "gorro", sc: 0x8a2a2a }); rect(g, 0x6b5030, 16, -140, 3, 140); poly(g, 0xbababa, [[18, -150], [11, -134], [25, -134]]); poly(g, 0xbababa, [[19, -132], [34, -138], [34, -118], [19, -122]]); },
     diputado: (libro) => (g) => { persona(g, { tunica: 0x3a3048, largo: true, golilla: true, sombrero: "chato", sc: 0x1e1a24 }); if (libro) { rect(g, 0xf4efe2, 6, -52, 30, 20); raya(g, 0x7a6a5a, 2, 21, -52, 21, -32); } else { rect(g, 0xf4efe2, 10, -50, 16, 22); raya(g, 0x2b2118, 2, 30, -68, 22, -48); } },
     algEstudio: () => (g) => { persona(g, { tunica: 0x23324a, largo: true, sombrero: "bonete", sc: 0x1a2232 }); rect(g, 0x5a3a1a, 18, -118, 4, 118); circ(g, 0xc9a15a, 20, -120, 5); },
+    // (10-dic) el viejo del tutorial: capote pardo, capucha y palo; sentado a tu lado cuando pides; tendido el último día
+    viejo: (sienta) => (g) => {
+      if (sienta) { sentado(g, { tunica: 0x7a6a56, piernas: 0x4a4036, toca: 0x5e5244 }); raya(g, 0x6a4a2a, 3, 16, -6, 34, -70); return; }
+      persona(g, { tunica: 0x7a6a56, piernas: 0x4a4036, capa: 0x6a5c4a, capucha: 0x5e5244 });
+      raya(g, 0x6a4a2a, 3, 15, -64, 24, 0); circ(g, 0xd8d0c4, -2, -64, 5); // el palo; la barba blanca
+    },
+    viejoTendido: () => (g) => { rect(g, 0x7a6a56, -34, -16, 56, 16); circ(g, 0x5e5244, 28, -11, 10); circ(g, PIEL, 28, -10, 7); circ(g, 0xd8d0c4, 22, -6, 4); rect(g, 0x6a5c4a, -40, -12, 14, 12); },
   };
   const TUNICAS = [0x6f6a5a, 0x7d5e45, 0x5d6b72, 0x8a7a5a, 0x6d5560, 0x5f6e58, 0x86604a];
   const FALDAS = [0x8a5a4a, 0x5f6e58, 0x7a6a8a, 0x8a7a5a, 0x6a5a4a];
@@ -502,11 +521,15 @@
     // la fachada se toca: lo que sabes de este sitio
     zona(sc, W / 2, (SUELO + 120) / 2, W, SUELO - 120, { tipo: "sitio" }, 1);
     // las salidas: letrero y sitio donde se pasa
+    const sug = id === s.lugar && V ? V.sugerencia(s) : null; // (10-dic) por dónde iría el viejo (el primer día)
+    ui.sugK = JSON.stringify(sug);
     for (const [a, sal] of Object.entries(ESCENAS[id].salidas)) {
       const sx = salidaX(id, sal);
       const lx = sal.lado === "izq" ? 18 : sal.lado === "der" ? W - 18 : sx;
       const ly = sal.lado === "fondo" ? (sal.arco ? SUELO - 190 : SUELO - 230) : SUELO - 20, la = sal.lado === "izq" ? 0 : sal.lado === "der" ? 1 : 0.5;
-      const t = letrero(sc, lx, ly, (sal.lado === "izq" ? "← " : sal.lado === "fondo" ? "↑ " : "") + L[a].corto + (sal.lado === "der" ? " →" : ""), la);
+      const suya = sug && sug.salida === a;
+      const t = letrero(sc, lx, ly, (suya ? "★ " : "") + (sal.lado === "izq" ? "← " : sal.lado === "fondo" ? "↑ " : "") + L[a].corto + (sal.lado === "der" ? " →" : ""), la);
+      if (suya) { t.setBackgroundColor("#f2c14e").setFontStyle("bold"); sc.tweens.add({ targets: t, alpha: 0.75, duration: 700, yoyo: true, repeat: -1 }); }
       sc.objs.push(t);
       // (3-dic, noche) lo que sabes de la ronda en el sitio al que lleva, encima del letrero: rojo lleno si está ahora
       const kr = rondaSabida(a);
@@ -522,6 +545,7 @@
     poblar(id);
     // tú
     ui.x = x == null ? entradaX(id, null) : Math.max(30, Math.min(W - 30, x));
+    ponerViejo(sc, id, W);
     sc.yo = figura(sc, ui.x, PIES, FIG.yo(ui.pose === "pide"), 1.05, PIES + 1);
     sc.yo.setScale(1.05 * FK);
     sc.yo.setDepth(PIES + 5);
@@ -532,6 +556,31 @@
     sc.burbuja.setVisible(false);
     if (entra) cartel(sc, id);
     marcaVisita(id);
+  }
+  // (10-dic) el viejo: va contigo (un poco detrás) los dos primeros días; el último, tendido junto al fuego en la ribera.
+  // Tiembla (calenturas). Al acercarte, lo que dice; con E, lo mismo.
+  function ponerViejo(sc, id, W) {
+    sc.viejo = null;
+    if (!V || !s.tutorial) return;
+    if (V.tendido(s) && id === "ribera") {
+      const vx = W * 0.42;
+      const g = figura(sc, vx, 596, FIG.viejoTendido());
+      sc.tweens.add({ targets: g, angle: 1.2, duration: 110, yoyo: true, repeat: -1 });
+      const et = sc.add.text(vx, 596 - 46, "el viejo", { fontFamily: "system-ui, sans-serif", fontSize: "16px", fontStyle: "bold", color: "#fff", backgroundColor: "#6a5c4a", padding: { x: 6, y: 2 } }).setOrigin(0.5, 1).setDepth(597); sc.objs.push(et);
+      sc.cosas.push({ x: vx, radio: 90, tipo: "viejo", prio: 3 }); zona(sc, vx, 570, 110, 70, { tipo: "viejo" }, 760);
+      return;
+    }
+    if (!V.conmigo(s) || id !== s.lugar) return;
+    const vx = sitioViejo(ui.x, ui.mira || 1, W);
+    const g = figura(sc, vx, PIES - 4, FIG.viejo(ui.pose === "pide"), 1, PIES - 2);
+    sc.tweens.add({ targets: g, angle: 1.4, duration: 95, yoyo: true, repeat: -1 }); // tiembla
+    const et = sc.add.text(vx, PIES - 4 - (ui.pose === "pide" ? 92 : 148), "el viejo", { fontFamily: "system-ui, sans-serif", fontSize: "16px", fontStyle: "bold", color: "#fff", backgroundColor: "#6a5c4a", padding: { x: 6, y: 2 } }).setOrigin(0.5, 1).setDepth(PIES); sc.objs.push(et);
+    sc.viejo = { g, et, x: vx };
+  }
+  // dónde va el viejo: un poco detrás de ti; si detrás no cabe (junto al borde, donde están los letreros), delante
+  function sitioViejo(x, dir, W) {
+    const m = 120, a = x - 82 * dir;
+    return a < m || a > W - m ? Math.max(m, Math.min(W - m, x + 82 * dir)) : a;
   }
   // (3-dic, noche) el nombre del sitio, unos segundos arriba al entrar: si sales por la izquierda apareces por la
   // derecha, y sin esto no se sabía si se estaba en otro sitio. Va en sc.objs: si la escena se rehace, se quita.
@@ -816,6 +865,8 @@
     cuenta("px", Math.abs(ui.x - antes));
     SC.yo.x = ui.x; SC.yo.setScale((dir < 0 ? -1.05 : 1.05) * FK, 1.05 * FK);
     SC.zonaYo.x = ui.x;
+    ui.mira = dir;
+    if (SC.viejo) { const v = SC.viejo, meta = sitioViejo(ui.x, dir, W); v.x += (meta - v.x) * Math.min(1, dt / 260); v.g.x = v.x; v.et.x = v.x; v.g.setScale((dir < 0 ? -1 : 1) * FK, FK); }
     andando(true);
     const sal = ESCENAS[ui.escena].salidas;
     if (ui.soltar) { if (ui.x < 12 || ui.x > W - 12) { ui.x = Math.max(12, Math.min(W - 12, ui.x)); SC.yo.x = ui.x; } acercarse(); return; }
@@ -864,10 +915,25 @@
     for (const c of SC.cosas) { if (!USOS.includes(c.tipo)) continue; const d = Math.abs(c.x - ui.x); if (d <= c.radio && (!m || d < m.d)) m = { c, d }; }
     return m ? m.c.tipo : null;
   }
-  const bloqueado = () => ui.menu || ui.mapa || ui.viajando || !modal.hidden || ui.sitio || (s.fase === "resultado" && (s.ultimo || {}).tono === "mal");
+  const bloqueado = () => ui.menu || ui.mapa || ui.viajando || !modal.hidden || ui.sitio || ui.dialogo.length > 0 || (s.fase === "resultado" && (s.ultimo || {}).tono === "mal");
+  // (10-dic) lo que te dicen (el viejo, uno de los tuyos): una conversación; el juego se para hasta que sigues
+  function decir(xs) {
+    const ys = (xs || []).filter((x) => x && x.txt);
+    for (const x of ys) ui.dialogo.push(x);
+    if (ys.length) { cuenta("dialogos", ys.length); if (SC && SC.burbuja) SC.burbuja.setVisible(false); ui.hover = null; }
+  }
+  function seguirDialogo() { ui.dialogo.shift(); ui.kbListo = performance.now() + 150; pintarCapa(); }
+  // lo que dice uno de los tuyos de día, si sabe de un cierre que tú no (decisión 6): se para y te lo dice
+  function avisoDeTuyo() {
+    const a = E.avisoTuyo(s);
+    if (!a) return;
+    cuenta("aviso_tuyo");
+    decir([{ quien: a.nombre, txt: `${a.nombre} se te acerca. ${a.lineas.join(" ")}`, pie: a.llaves }]);
+  }
   // tocar la escena: un muñeco, una salida, la fachada, tú, o el suelo (andar hasta ahí)
   function tocarEscena(p, objs) {
     if (!enDia()) return;
+    if (ui.dialogo.length) { if (listo()) seguirDialogo(); return; } // (10-dic) un clic en la escena sigue la conversación
     if (ui.menu || ui.sitio) { ui.menu = false; ui.sitio = null; pintar(); return; }
     if (bloqueado()) return;
     const z = (objs || []).find((o) => o.getData && o.getData("cosa"));
@@ -906,6 +972,7 @@
   function seguirResultado() {
     E.seguir(s); ui.pose = null;
     if (!enDia() || !SC) return;
+    if (ui.trasResultado) { const a = ui.trasResultado; ui.trasResultado = null; setTimeout(() => { trasCambio(a, () => []); pintarCapa(); }, 0); }
     if (ui.escena !== s.lugar) { construir(s.lugar, entradaX(s.lugar, null)); return; }
     SC.yo.destroy();
     SC.yo = figura(SC, ui.x, PIES, FIG.yo(false), 1.05, PIES + 5);
@@ -916,12 +983,21 @@
     if (!seguirSiCabe()) { pintar(); return; }
     const mv = E.opciones(s).movs.find((m) => m.destino === a);
     ui.objetivo = null;
+    const no = V && V.noDejaSalir(s, a);
+    if (no) {
+      s.tutorial.bloqueos = (s.tutorial.bloqueos || 0) + 1; cuenta("viejo_no");
+      SC.burbuja.setText(`El viejo: «${no}»`).setPosition(Math.max(230, Math.min(anchoDe(ui.escena) - 230, ui.x)), 330).setVisible(true); ui.hover = "aviso";
+      const W = anchoDe(ui.escena); ui.x = Math.max(60, Math.min(W - 60, ui.x)); SC.yo.x = ui.x; SC.zonaYo.x = ui.x;
+      return;
+    }
+    if (mv && !mv.ok && /guarda/.test(mv.porque)) E.toparCierre(s, s.lugar, a); // (10-dic) te has topado con él: ya lo sabes
     if (!mv || !mv.ok) {
       SC.burbuja.setText(`${L[a].nombre}: ${mv ? mv.porque : "no te da tiempo"}.${mv && /guarda/.test(mv.porque) && !E.llaveAbre(s, "puerta") ? " " + E.llaveTxt(s, "puerta") : ""}`).setPosition(Math.max(230, Math.min(anchoDe(ui.escena) - 230, ui.x)), 330).setVisible(true); ui.hover = "aviso";
       const W = anchoDe(ui.escena); ui.x = Math.max(60, Math.min(W - 60, ui.x)); SC.yo.x = ui.x; SC.zonaYo.x = ui.x;
       return;
     }
     const de = s.lugar, antes = foto();
+    if (s.tutorial && V) s.tutorial.sugerida = Object.assign({ de: s.lugar }, V.sugerencia(s) || {}); // (10-dic) para ver si le haces caso
     const kr = rondaSabida(a); // (3-dic, noche) si el letrero decía algo de la ronda, para el informe
     E.mover(s, a); E.comprobarNoche(s);
     cuenta("salidas"); cuenta("salidas_" + como);
@@ -940,7 +1016,18 @@
     const sl = ESCENAS[a].salidas[de];
     if (sl && sl.lado === "fondo") { SC.yo.y = SUELO + 30; SC.yo.setScale(0.8 * FK); SC.tweens.add({ targets: SC.yo, y: PIES, scaleX: 1.05 * FK, scaleY: 1.05 * FK, duration: 350 }); }
     luzDesde(antes);
+    trasCambio(antes, () => V.alLlegar(s, a, de));
     pintar();
+  }
+  // (10-dic) después de llegar o de hacer algo: lo que dice el viejo, lo de las campanas si ha cambiado la franja, y el aviso
+  // de uno de los tuyos si coincidís y sabe de un cierre que tú no
+  function trasCambio(antes, dichos) {
+    if (!enDia() || s.fase !== "dia") return;
+    const lin = V && s.tutorial ? dichos() : [];
+    if (V && s.tutorial && antes && antes.f !== franjaAct() && antes.dia === s.dia) lin.push(...V.franjaNueva(s, franjaAct()));
+    decir(lin);
+    avisoDeTuyo();
+    if (V && s.tutorial && SC && ui.escena === s.lugar && JSON.stringify(V.sugerencia(s)) !== ui.sugK) construir(s.lugar, ui.x); // lo que propone el viejo ha cambiado
   }
   // (1-dic) al llegar a un sitio que hoy cierra alguien (ahora o más tarde) y no llevas su llave: unos segundos arriba.
   // Una vez al día por sitio, y otra si llegas cuando ya están.
@@ -974,9 +1061,13 @@
     const [tipo, arg, mon, olv] = id.split(":");
     const a = tipo === "treta" ? E.tretaAqui(s, arg) : TIENDA.includes(tipo) ? { ok: true } : E.opciones(s).acc.find((x) => x.id === id);
     if (!a || !a.ok) return;
+    const no = V && V.noDejaHacer(s, id);
+    if (no) { s.tutorial.bloqueos = (s.tutorial.bloqueos || 0) + 1; cuenta("viejo_no"); ui.menu = false; pintar(); SC.burbuja.setText(`El viejo: «${no}»`).setPosition(Math.max(230, Math.min(anchoDe(ui.escena) - 230, ui.x)), 330).setVisible(true); ui.hover = "aviso"; return; }
+    if (s.tutorial && V) { const sg = V.sugerencia(s); if (V.resalta(s) && sg && sg.accion && sg.accion !== id && !TIENDA.includes(tipo)) s.tutorial.desvios = (s.tutorial.desvios || 0) + 1; }
     ui.menu = false; ui.sitio = null;
     cuenta("accion"); cuenta("accion_" + tipo + (arg && tipo !== "comprar" ? "_" + arg : tipo === "comprar" ? "_" + arg : ""));
     const antes = foto();
+    antes.blancas = s.blancas || 0; antes.detenido = s.detenidoHoy;
     if (tipo === "treta") E.pedirCon(s, arg);
     else if (tipo === "comprar") { E.comprar(s, arg, olv || null, mon || null); E.comprobarNoche(s); }
     else if (tipo === "poner") { E.poner(s, arg); E.comprobarNoche(s); }
@@ -988,6 +1079,9 @@
     else if (id === "hurtar") { E.hurtar(s); E.comprobarNoche(s); }
     else if (id === "esperar") { E.esperar(s); E.comprobarNoche(s); }
     else if (id === "acabar") { E.acabarDia(s); E.comprobarNoche(s); }
+    // (10-dic) lo que dice el viejo después: en la tarjeta del resultado, si la hay
+    const dv = V && s.tutorial ? V.trasAccion(s, id, antes) : [];
+    if (dv.length && s.fase === "resultado" && s.ultimo) s.ultimo.viejo = dv.map((x) => x.txt);
     guardar();
     if (!enDia()) { pintar(); return; }
     // pidiendo, te quedas sentado con el cuenco mientras lees lo que pasó
@@ -996,6 +1090,8 @@
     construir(s.lugar, s.lugar === antes.lugar ? ui.x : entradaX(s.lugar, null));
     void W;
     animarCambios(antes);
+    if (s.fase === "dia") trasCambio(antes, () => dv);
+    else ui.trasResultado = antes; // lo de las campanas, al seguir
     pintar();
   }
   // lo que cambia en la escena tras una acción: la ronda que llega o se va, el pan, la luz
@@ -1103,7 +1199,7 @@
     else if (ui.sinConocer === kp) { ui.sinConocer = null; ui.lateHasta = performance.now() + 5000; }
     const late = s.conocido && performance.now() < (ui.lateHasta || 0);
     const deb = s.t < E.FIN ? debilidad() : null;
-    hud.innerHTML =`<div class="h-izq"><b>Día ${s.dia} de ${R.DIAS}</b><span>${esc(sub)}</span><span class="h-sitio">${esc(L[aqui].nombre)}${dan}</span></div>
+    hud.innerHTML =`<div class="h-izq"><b>${tituloDia()}</b><span>${esc(sub)}</span><span class="h-sitio">${esc(L[aqui].nombre)}${dan}</span></div>
       <div class="h-campanas" id="campanas">${bells}</div>
       <div class="h-estado">
         <span class="st${s.cuerpo <= 2 ? " mal" : ""}${deb && deb.late ? " late" : ""}"${deb ? ` title="${esc(deb.title)}"` : ""}><small>cuerpo${deb ? ` · <b>${deb.tit}</b>` : ""}</small>${pips(s.cuerpo, P.cuerpoMax, E.cuerpoMax(s), "cuerpo")}</span>
@@ -1125,12 +1221,12 @@
   }
   // (1-dic) los cierres de hoy, en la barra: lo pregonaron, así que lo sabes. Rojo lleno: aquí y ahora.
   function chipsCierres(f) {
-    const cs = s.conPresion ? E.cierresActivos(s) : [];
+    const cs = sabidos();
     if (!cs.length) return "";
     const aquiId = ui.escena || s.lugar;
-    return `<div class="h-cierres"><small>hoy</small>${cs.slice().sort((a, b) => a.f - b.f).map((c) => {
-      const aqui = c.lugar === aquiId, ahora = c.f === f && s.t < E.FIN, llave = E.llaveAbre(s, c.tipo), pasada = c.f < f || s.t >= E.FIN;
-      return `<span class="ci${aqui ? " aqui" : ""}${aqui && ahora ? " ahora" : ""}${llave ? " llave" : ""}${pasada ? " pasada" : ""}" title="${esc(`${CHIP_CIERRE[c.tipo]}: ${llave ? `llevas ${NOMBRE_LLAVE[c.tipo]}` : E.llaveTxt(s, c.tipo)}`)}"><b>${LETRA_CIERRE[c.tipo]}</b>${esc(L[c.lugar].corto)} · ${franjaMin(c.f)}${llave ? " ✓" : ""}</span>`;
+    return `<div class="h-cierres"><small>${s.sinPregon ? "sabes" : "hoy"}</small>${cs.slice().sort((a, b) => a.f - b.f).map((c) => {
+      const aqui = c.lugar === aquiId, ahora = c.f === f && s.t < E.FIN, llave = E.llaveAbre(s, c.tipo), pasada = c.f < f || s.t >= E.FIN, viejo = c.por !== "pregón" && c.dia < s.dia;
+      return `<span class="ci${aqui ? " aqui" : ""}${aqui && ahora ? " ahora" : ""}${llave ? " llave" : ""}${pasada ? " pasada" : ""}${viejo ? " viejo" : ""}" title="${esc(`${CHIP_CIERRE[c.tipo]}${c.por !== "pregón" ? ` (${fuenteCierre(c)})` : ""}: ${llave ? `llevas ${NOMBRE_LLAVE[c.tipo]}` : E.llaveTxt(s, c.tipo)}`)}"><b>${LETRA_CIERRE[c.tipo]}</b>${esc(L[c.lugar].corto)} · ${franjaMin(c.f)}${viejo ? "?" : ""}${llave ? " ✓" : ""}</span>`;
     }).join("")}</div>`;
   }
   // cuando cambia la franja, la campana de la nueva suena
@@ -1188,9 +1284,19 @@
     items.push({ id: "mirar", t: "Mirar este sitio", d: "lo que sabes de aquí", ok: true, prev: [E.descLugar(s, s.lugar)] });
     // con E cerca de quien vende, la panadera, el mesón o el capataz: lo suyo, primero (el orden no cambia nada más)
     if (ui.cerca && items.some((x) => x.de === ui.cerca)) items.sort((a, b) => (b.de === ui.cerca) - (a.de === ui.cerca));
+    // (10-dic) el primer día, el viejo: al principio solo deja hacer lo suyo; después, lo que haría él va resaltado y primero
+    if (V && s.tutorial) {
+      const sg = V.sugerencia(s);
+      for (const x of items) {
+        const no = x.ok && V.noDejaHacer(s, x.id);
+        if (no) { x.ok = false; x.d = `El viejo: «${no}»`; x.riesgo = false; }
+        if (sg && sg.accion === x.id && x.ok) { x.sugerido = true; x.t = "★ " + x.t; }
+      }
+      items.sort((a, b) => (b.sugerido ? 1 : 0) - (a.sugerido ? 1 : 0));
+    }
     menuAcciones.items = items;
     return `<div class="j-menu" role="menu"><div class="j-menu-tit">${esc(L[s.lugar].nombre)} <span class="small muted">· el número, o ↑ ↓ e Intro · Esc para cerrar</span></div>
-      <div class="j-menu-lista">${items.map((x, i) => `<button class="j-op${x.ok ? "" : " no"}${x.riesgo ? " riesgo" : ""}" data-act="op" data-id="${x.id}" data-i="${i}"${x.ok ? "" : " disabled"}>${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : "<span></span>"}<span class="t">${x.icono || ""}${esc(x.t)}</span><span class="d">${esc(x.d)}</span></button>`).join("")}</div>
+      <div class="j-menu-lista">${items.map((x, i) => `<button class="j-op${x.ok ? "" : " no"}${x.riesgo ? " riesgo" : ""}${x.sugerido ? " sugerido" : ""}" data-act="op" data-id="${x.id}" data-i="${i}"${x.ok ? "" : " disabled"}>${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : "<span></span>"}<span class="t">${x.icono || ""}${esc(x.t)}</span><span class="d">${esc(x.d)}</span></button>`).join("")}</div>
       <div class="j-prev" id="prev">${prevHtml(items[0])}</div></div>`;
   }
   const prevHtml = (x) => (x ? `<ul>${x.prev.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : "");
@@ -1218,7 +1324,7 @@
       if (rondaAqui()) partes.push("la ronda");
       lin.push(`Ahora: ${partes.join(" · ")}.`);
     }
-    if (s.conPresion) for (const c of E.cierresActivos(s).filter((x) => x.lugar === id)) lin.push(`${c.tipo === "puerta" ? "El guarda de la puerta" : c.tipo === "estudio" ? "Los alguaciles del Estudio" : "Los diputados de la parroquia"}, a ${R.FRANJAS[c.f].nombre.toLowerCase()}. ${E.llaveTxt(s, c.tipo)}`);
+    for (const c of sabidos().filter((x) => x.lugar === id)) lin.push(`${NOMBRE_CIERRE(c)}, a ${R.FRANJAS[c.f].nombre.toLowerCase()}${c.por !== "pregón" ? ` (${fuenteCierre(c)})` : ""}. ${E.llaveTxt(s, c.tipo)}`);
     if (s.conTretas && MESON[id] != null && TR.posada && TR.posada.en.includes(id)) lin.push(linea("meson", id));
     const rec = M.recuerdaDe(s, id);
     return `<div class="j-carta"><div class="v-tit"><h3>${esc(L[id].nombre)}</h3><button class="cerrar" data-act="cerrarSitio" aria-label="Cerrar">×</button></div>
@@ -1231,7 +1337,7 @@
     // (1-dic) si te han echado los diputados o los del Estudio, qué llave te deja pasar y dónde se compra
     const tipoEchan = !s.conPresion ? null : u.titulo === "Te echan de la calle" ? "parroquia" : u.titulo === "Te echan de las Escuelas" ? "estudio" : null;
     const llave = tipoEchan ? E.llaveTxt(s, tipoEchan) : "";
-    return `<div class="j-carta res ${u.tono}"><div class="v-tit"><h3>${esc(u.titulo)}</h3></div>${u.lineas.map((x) => `<p>${esc(x)}</p>`).join("")}${u.pie ? `<p class="j-pie">${esc(u.pie)}</p>` : ""}${llave ? `<p class="j-llave">${esc(llave)}</p>` : ""}
+    return `<div class="j-carta res ${u.tono}"><div class="v-tit"><h3>${esc(u.titulo)}</h3></div>${u.lineas.map((x) => `<p>${esc(x)}</p>`).join("")}${u.pie ? `<p class="j-pie">${esc(u.pie)}</p>` : ""}${llave ? `<p class="j-llave">${esc(llave)}</p>` : ""}${(u.viejo || []).map((x) => `<p class="j-viejo"><b>El viejo:</b> «${esc(x)}»</p>`).join("")}
       <div class="btns">${btn("seguir", "Seguir", u.tono === "mal" ? "" : "o sigue andando", { cls: "primary", tecla: "Intro" })}</div></div>`;
   }
   // el mapa (M): lo que sabes de la ciudad; eliges destino y camino
@@ -1260,11 +1366,11 @@
       if (u && u.lugar === sel && !(sel === s.lugar && rondaAqui())) lado += `<p class="small">Aquí viste a la ronda por última vez, ${esc(u.edad)}.</p>`;
       const ped = M.pedidoAqui(s, sel);
       if (ped.length) lado += `<p class="small">Hoy te han visto pedir aquí (${esc(ped.join(", "))}).</p>`;
-      if (s.conPresion) for (const c of E.cierresActivos(s).filter((x) => x.lugar === sel)) lado += `<p class="small"><span class="ronda-txt">${c.tipo === "puerta" ? "El guarda de la puerta" : c.tipo === "estudio" ? "Los alguaciles del Estudio" : "Los diputados de la parroquia"}</span>, a ${R.FRANJAS[c.f].nombre.toLowerCase()}. ${esc(E.llaveTxt(s, c.tipo))}</p>`;
+      for (const c of sabidos().filter((x) => x.lugar === sel)) lado += `<p class="small"><span class="ronda-txt">${NOMBRE_CIERRE(c)}</span>, a ${R.FRANJAS[c.f].nombre.toLowerCase()}${c.por !== "pregón" ? ` (${esc(fuenteCierre(c))})` : ""}. ${esc(E.llaveTxt(s, c.tipo))}</p>`;
       if (s.conTretas && MESON[sel] != null && TR.posada && TR.posada.en.includes(sel)) lado += `<p class="small">Hay un mesón: ${TR.posada.blancas} blancas por el pajar.</p>`;
       lado += rec.map((x) => `<p class="small">${esc(x)}</p>`).join("") + `</div>`;
     }
-    if (s.conPresion && E.cierresActivos(s).length && !ui.viajando) lado += `<p class="small muted"><span class="ronda-txt">■</span> G guarda · D diputados · E Estudio, con su hora (relleno, si es ahora).</p>`;
+    if (sabidos().length && !ui.viajando) lado += `<p class="small muted"><span class="ronda-txt">■</span> G guarda · D diputados · E Estudio, con su hora (relleno, si es ahora${s.sinPregon ? "; desvaído, si lo sabes de otro día" : ""}).</p>`;
     lado += `<p class="small muted kb-ayuda">Con el teclado: las flechas eligen el sitio, Intro lo marca y, otra vez, vas; Retroceso borra el camino; M o Esc cierran.</p>`;
     const h = `<div class="j-mapa"><div class="j-mapa-plano">${M.svg(s, { ruta, marca, cursor: ui.mapaTeclado && !ui.viajando ? ui.mapaCur : null })}</div><div class="j-mapa-lado">${lado}</div></div>`;
     const viejo = capa.querySelector(".j-mapa");
@@ -1292,6 +1398,10 @@
     // (3-dic, noche) el cuerpo avisa: la cuenta de esta noche, fija mientras dure (si hay aviso arriba, debajo de él)
     const deb = s.t < E.FIN && !ui.mapa ? debilidad() : null;
     if (deb) h += `<div class="j-cuerpo${deb.late ? " late" : ""}${conAviso ? " bajo" : ""}" title="${esc(deb.title)}"><b>${esc(deb.tit)}</b> · ${esc(deb.txt)}</div>`;
+    if (ui.dialogo.length) {
+      const x = ui.dialogo[0];
+      h += `<div class="j-dialogo" data-act="sigDialogo" role="dialog"><div class="quien">${esc(x.quien)}</div><p>${esc(x.txt)}</p>${(x.pie || []).map((l) => `<p class="small pie">${esc(l)}</p>`).join("")}<div class="sig">Intro o clic · seguir${ui.dialogo.length > 1 ? ` · ${ui.dialogo.length - 1} más` : ""}</div></div>`;
+    }
     h += `<div class="j-teclas">←/→ o A/D andar · clic: ir ahí · W/↑ entrar por la puerta del fondo · E o Intro hacer · M mapa · R recuerdos${s.conTretas ? " · T tretas" : ""} · H ayuda · Esc menú</div>`;
     // si se vuelve a pintar con el menú abierto (al quitarse un aviso), la opción marcada sigue marcada
     const a = document.activeElement, marcada = a && capa.contains(a) && a.classList.contains("j-op") ? a.dataset.id : null;
@@ -1310,7 +1420,7 @@
   };
   function cabecera() {
     const d = E.dia(s);
-    return `<header class="top"><div class="top-in"><div class="top-row"><div class="top-title">Día ${s.dia} de ${R.DIAS}<span>${esc(d.fecha)} · ${s.anio || 1545}</span></div>
+    return `<header class="top"><div class="top-in"><div class="top-row"><div class="top-title">${tituloDia()}<span>${esc(d.fecha)} · ${s.anio || 1545}</span></div>
       <div class="top-btns">${s.fase === "amanecer" ? `<button class="icon-btn" data-act="recuerdo" title="Recuerdos (R)">Recuerdos <kbd>R</kbd></button>` : ""}${s.conTretas && s.fase !== "fin" ? `<button class="icon-btn" data-act="tretas" title="Tus tretas (T)">Tretas <kbd>T</kbd></button>` : ""}<button class="icon-btn" data-act="ayuda" title="Cómo se juega (H)">?</button><button class="icon-btn" data-act="menu" title="Menú (Esc)">⋯</button></div></div>
       <div class="v-estado"><span class="st"><small>cuerpo</small>${pips(s.cuerpo, P.cuerpoMax, E.cuerpoMax(s), "cuerpo")}</span>${s.fase === "amanecer" ? avisoCuerpo() : ""}<span class="st"><small>pan</small>${pips(s.pan, P.panMax, null, "pan")}</span><span class="st"><small>detenciones</small>${pips(s.detenciones, P.detencionesMax, null, "grillete")}</span>${s.conTretas ? `<span class="st"><small>blancas</small><b>${s.blancas}</b></span>` : ""}</div></div></header>`;
   }
@@ -1318,20 +1428,42 @@
     const nombre = load(LS.nombre, "");
     const enCurso = s && s.fase !== "fin";
     const hist = load(LS.historial, []);
+    // (10-dic) la primera partida: con el viejo (tres días antes del verano), los tuyos, las tretas y la ciudad que se
+    // endurece, y los veranos seguidos. Con ?primera en el enlace, solo esto: para quien no conoce el juego.
+    const conViejo = btn("empezarViejo", "Primera partida, con el viejo", "Los tres días antes del verano te enseña la ciudad un viejo de la ribera. Después vas por tu cuenta.", { cls: enCurso ? "" : "primary" });
+    if (PRIMERA) {
+      let h = `<div class="wrap"><h1>Liber Vagatorum</h1>
+        <p class="muted">Juego 2D (prototipo con moñigotes) · motor ${esc(R.version)} · ${VERSION_JUEGO}</p>
+        <p>Salamanca, 1545. Eres un mozo de una aldea de La Armuña donde se ha acabado el pan antes de la siega. Bajas a la ciudad a pedir, aunque pedir está prohibido.</p>
+        <p>Se juega con el teclado o con el ratón: las flechas o A y D para andar, E para lo que puedes hacer, M el mapa, R lo que recuerdas y H la ayuda. En las pantallas, el número de cada opción o Intro.</p>
+        <p>Al acabar (o cuando te canses: Esc → Abandonar), contesta las preguntas y manda el informe. Eso es lo que sirve.</p>
+        <label class="campo" for="nombre">Tu nombre (para el informe)</label><input type="text" id="nombre" value="${esc(nombre)}" autocomplete="name">
+        <div class="btns">
+          ${enCurso ? btn("continuar", "Seguir la partida en curso", `${s.tutorial ? "con el viejo · " : ""}${E.elDia(s, s.dia)}`, { cls: "primary" }) : ""}
+          ${conViejo}
+        </div>`;
+      if (hist.length) {
+        h += `<div class="panel"><h3>Partidas acabadas aquí</h3><div class="btns">`;
+        hist.slice().reverse().forEach((x, i) => { const idx = hist.length - 1 - i; h += `<div><p class="small" style="margin:6px 0 2px">${esc(x.fecha.slice(0, 16).replace("T", " "))} · ${esc(x.final)}</p><div class="fila-btn">${btn("hDescargar", "Descargar informe", "", { cls: "secundario", data: { i: idx } })}${btn("hCopiar", "Copiar", "", { cls: "secundario", data: { i: idx } })}</div></div>`; });
+        h += `</div></div>`;
+      }
+      return h + `</div>`;
+    }
     let h = `<div class="wrap"><h1>Liber Vagatorum</h1>
       <p class="muted">Juego 2D (prototipo con moñigotes) · motor ${esc(R.version)} · ${VERSION_JUEGO}</p>
       <p>Salamanca en escenas. Andas con las flechas o A y D, o haciendo clic; andar no gasta tiempo. Salir a otro sitio, sí: 2 ratos. Con E, lo que puedes hacer; con M, el mapa; con R, lo que recuerdas. Se juega entero con el teclado: en los menús y las pantallas, el número de cada opción, o ↑ ↓ e Intro.</p>
       <p>Al acabar, contesta las preguntas y manda el informe.</p>
       <label class="campo" for="nombre">Tu nombre (para el informe)</label><input type="text" id="nombre" value="${esc(nombre)}" autocomplete="name">
       <div class="btns">
-        ${enCurso ? btn("continuar", "Seguir la partida en curso", `${s.conCadena ? `${s.anio} · ` : ""}día ${s.dia}${s.conTretas ? " · con tretas" : ""}${s.conPresion ? " · con presión" : ""}`, { cls: "primary" }) : ""}
+        ${enCurso ? btn("continuar", "Seguir la partida en curso", `${s.tutorial ? "con el viejo · " : ""}${s.conCadena ? `${s.anio} · ` : ""}${E.elDia(s, s.dia)}${s.conTretas ? " · con tretas" : ""}${s.conPresion ? " · con presión" : ""}`, { cls: "primary" }) : ""}
         ${load(LS.llaga, false) ? btn("llagaOnOff", "Llaga activada", "Toca para quitarla.", { cls: "activo" }) : btn("llagaOnOff", "Activar llaga", "Fingir.")}
         ${load(LS.cadena, false) ? "" : load(LS.tuyos, false) ? btn("tuyosOnOff", "Con los tuyos", "Toca para quitarlos.", { cls: "activo" }) : btn("tuyosOnOff", "Jugar con los tuyos", "Dos que bajaron contigo.")}
         ${load(LS.cadena, false) ? btn("cadenaOnOff", "Varios veranos", "1545, 1553 y 1557, con los tuyos. Toca para jugar uno solo.", { cls: "activo" }) : btn("cadenaOnOff", "Jugar varios veranos", "1545, 1553 y 1557, con los tuyos.")}
         ${load(LS.hurto, false) ? btn("hurtoOnOff", "Hurtar activado", "Toca para quitarlo.", { cls: "activo" }) : btn("hurtoOnOff", "Activar hurtar", "Coger pan de un puesto, y la justicia.")}
         ${!P.tretas ? "" : load(LS.tretas, false) ? btn("tretasOnOff", "Tretas activadas", "Toca para quitarlas.", { cls: "activo" }) : btn("tretasOnOff", "Activar tretas", "Maneras de pedir que se aprenden, cuestan y se queman, y las blancas. Trae la llaga.")}
         ${!P.presion ? "" : load(LS.presion, false) ? btn("presionOnOff", "Presión activada", "Toca para quitarla.", { cls: "activo" }) : btn("presionOnOff", "Activar presión", P.presion.modo === "cierres" ? "Un guarda en la puerta por la que más sales, diputados donde más te dan y los alguaciles del Estudio. Mejor con las tretas." : "Corchetes donde más quejas hay y en tu puerta. Mejor con las tretas.")}
-        ${btn("empezar", "Empezar una partida", "", { cls: enCurso ? "" : "primary" })}
+        ${btn("empezar", "Empezar una partida", "", { cls: "" })}
+        ${conViejo}
         ${btn("ayuda", "Cómo se juega", "")}
       </div>`;
     if (hist.length) {
@@ -1366,7 +1498,7 @@
   }
   function pantallaRelevo() {
     const r = s.relevo;
-    let h = cabecera() + `<div class="wrap"><h2>Noche del día ${s.dia}</h2>` + panelNoche(true) + `<div class="panel res mal"><h2>${esc(TIT(r.tipo))}</h2><p>${esc(r.texto)}</p></div>`;
+    let h = cabecera() + `<div class="wrap"><h2>${nocheTit()}</h2>` + panelNoche(true) + `<div class="panel res mal"><h2>${esc(TIT(r.tipo))}</h2><p>${esc(r.texto)}</p></div>`;
     if (P.cadena && P.cadena.relevo === "juega" && s.dia < R.DIAS) h += `<p>Lo que queda de verano lo juegas con quien elijas, desde mañana: con su cuerpo, su pan y sus detenciones.</p>`;
     h += `<div class="btns">`;
     for (const id of r.candidatos) { const tu = s.tuyos.find((t) => t.id === id); h += btn("heredero", `Seguir como ${tu.nombre}`, `cuerpo ${tu.cuerpo}/${P.cuerpoMax} · ${tu.pan} ${tu.pan === 1 ? "pedazo" : "pedazos"} · detenciones ${tu.detenciones}/${P.detencionesMax}`, { cls: r.candidatos.length > 1 ? "" : "primary", data: { id } }); }
@@ -1397,7 +1529,13 @@
   function pantallaAmanecer() {
     const d = E.dia(s);
     let h = cabecera() + `<div class="wrap"><h2>${esc(d.fecha[0].toUpperCase() + d.fecha.slice(1))}</h2>`;
-    if (s.dia === 1 && !s.noche && !s.verano) {
+    if (s.tutorial && s.dia === 1 - P.tutorial.dias && !s.noche && !s.verano) {
+      // (10-dic) la primera partida: tres días antes del verano, con el viejo
+      h += `<p>Eres un mozo de La Armuña. En tu aldea se ha acabado el pan antes de la siega, y has bajado a Salamanca con Pedro y Catalina, de tu misma aldea. Anoche llegasteis a la ribera del Tormes, fuera de la muralla, y os echasteis junto al fuego de un viejo que tose.</p>
+        <p>Desde la orden de pobres del año pasado, en la ciudad está prohibido pedir. Pero el pan está dentro, y no hay otra manera de comer.</p>
+        <p>El viejo: «¿Es la primera vez que bajas? Se te nota. Hoy vienes conmigo, que te enseño dónde se pide y dónde no».</p>
+        <p><b>Aguanta hasta la siega.</b> El 11 de junio empieza, y en la siega hay trabajo para quien pueda con la hoz.</p>`;
+    } else if (s.dia === 1 && !s.noche && !s.verano) {
       h += `<p>Eres un mozo de La Armuña. Has bajado a Salamanca porque en tu aldea no queda pan hasta la siega. Duermes en la ribera del Tormes, fuera de la muralla.</p>
         ${s.conTuyos ? `<p>No has bajado solo: contigo vinieron Pedro y Catalina, de tu misma aldea. Duermen en la ribera, como tú.</p>` : ""}
         <p>Desde la orden de pobres del año pasado, en la ciudad está prohibido pedir. Pero el pan está dentro, y no hay otra manera de comer.</p>
@@ -1405,6 +1543,8 @@
     } else if (s.dia === 1 && !s.noche) h += introVerano();
     if (s.noche) h += `<div class="panel${s.noche.detenido ? " res mal" : ""}"><h3>${s.noche.detenido ? (E.esHombre(s) ? "La noche: detenido" : "La noche: detenida") : "La noche"}</h3>${s.noche.lineas.map((x) => `<p>${esc(x)}</p>`).join("")}<p>Cuerpo: ${s.noche.antes} → <b>${s.noche.despues}</b>.</p></div>`;
     const notas = [];
+    if (V && s.tutorial) notas.push(...V.amanecer(s));
+    if (s.tutorial && s.dia === 1 && !s.verano) notas.push(`Hoy empieza junio. Aguanta diez días: el 11 empieza la siega.`);
     const rh = s.relevoHoy;
     if (rh && rh.dia === s.dia && rh.anio === s.anio) { const aQ = rh.antes.startsWith("el ") ? "Al " + rh.antes.slice(3) : "A " + rh.antes; notas.push(`Desde hoy eres ${rh.nombre}. ${rh.tipo === "galeras" ? `${aQ} se lo llevaron a galeras` : rh.tipo === "desterrado" ? `${aQ} ${rh.antesEl ? "lo" : "la"} echaron de la ciudad` : `${mayus(rh.antes)} murió anoche`}; lo que queda de verano es tuyo.`); }
     if (d.tipo === "domingo") notas.push(`Es domingo${d.fiesta && d.fiesta !== "Domingo" ? " de " + d.fiesta : ""}: no hay obra. Las iglesias se llenan a prima y a tercia; la plaza está tranquila.`);
@@ -1413,7 +1553,7 @@
     if (s.dia === E.escasezDesde(s) && s.dia > 1) notas.push("El pan ha subido en la plaza. Desde hoy, la gente da menos.");
     if (s.conTretas) for (const x of (s.pregon || []).filter((p2) => p2.anio === s.anio && p2.dia === s.dia - 1)) notas.push(`Al amanecer pregonan en la plaza: la orden manda prender a los que piden ${E.TT[x.id].pregon}.`);
     if (s.conTretas && s.cita && s.cita.dia === s.dia) notas.push(`Quedaste con ${(s.tuyos.find((x) => x.id === s.cita.id) || {}).nombre} ${E.citaTxt(s.cita)}.`);
-    if (s.conPresion && s.presion.hoy) {
+    if (s.conPresion && s.presion.hoy && !s.sinPregon) { // (10-dic) sin pregón, no se dice por la ciudad: lo ves, te topas o te lo cuentan
       const fr = (f) => R.FRANJAS[f].nombre.toLowerCase();
       for (const c of (s.presion.hoy.nuevos || []).filter((x) => !x.tipo)) notas.push(`Por la ciudad se dice que el corregidor ha puesto un corchete en ${L[c.lugar].nombre}, a ${fr(c.f)}: allí se quejaban mucho de los pobres.`);
       const QUIEN = { puerta: (c) => `un guarda en ${L[c.lugar].nombre}, a ${fr(c.f)}: no deja pasar a los pobres, ni entrar ni salir`, parroquia: (c) => `a los diputados de la parroquia en ${L[c.lugar].nombre}, a ${fr(c.f)}: andan escribiendo pobres y piden la cédula`, estudio: (c) => `a los alguaciles del Estudio en ${L[c.lugar].nombre}, a ${fr(c.f)}: echan a los que piden sin ser estudiantes` };
@@ -1427,7 +1567,7 @@
     else if (s.lugar === "puerta" && s.cronica.some((c) => c.dia === s.dia - 1 && c.anio === s.anio && c.tipo === "detenido")) notas.push("Te sueltan al amanecer en la Puerta del Río.");
     else if ((s.porDia[s.porDia.length - 1] || {}).duerme === "posada") notas.push("El mesonero te echó antes del alba por la Puerta del Río. Esperas en el puente a que abran.");
     else if (L[s.lugar].dentro) notas.push(`Te despiertas en un portal de ${L[s.lugar].nombre}.`);
-    else notas.push("Te despiertas en la ribera.");
+    else if (!(s.tutorial && s.dia === 1 - P.tutorial.dias && !s.noche)) notas.push("Te despiertas en la ribera.");
     // (3-dic, noche) el cuerpo, contado: lo que se siente al levantarte (la cuenta va arriba, junto al cuerpo)
     const cy = TX.cuerpoYo(s);
     if (cy) notas.push(cy);
@@ -1435,10 +1575,16 @@
     return h + `<div class="btns">${btn("empezarDia", "Empezar el día", "", { cls: "primary", tecla: "Intro" })}</div></div>`;
   }
   function pantallaNoche() {
-    let h = cabecera() + `<div class="wrap"><h2>Noche del día ${s.dia}</h2>`;
+    let h = cabecera() + `<div class="wrap"><h2>${nocheTit()}</h2>`;
     if (s.duerme === "carcel") return h + `<div class="panel res mal"><p>Duermes en la cárcel. El pan${s.conTretas ? " y las blancas" : ""} te lo han quitado.</p></div><div class="btns">${btn("cenar", "Seguir", "", { cls: "primary", data: { n: 0 } })}</div></div>`;
     const donde = s.duerme === "posada" ? `Duermes en el pajar del mesón, en ${L[s.lugar].nombre}. La ronda de noche no entra en las posadas.` : s.duerme === "portal" ? `Duermes en un portal ${TX.de(L[s.lugar].nombre)}, dentro de la muralla.` : `${s.bajaRibera ? (s.bajaDe === "puente" ? "En el puente no se puede dormir: toda la noche pasan carros y el portazguero echa a los que se tumban. Bajas a la ribera. " : "En la orilla no hay donde echarse. Bajas a la ribera. ") : ""}${TX.ribera(s, (s.nocheTuyos || []).some((x) => x.presente), !!s.bajaRibera)}`;
     const fiebre = s.llaga && s.llaga === s.dia;
+    // (10-dic) el viejo, de noche: lo que dice, y si te pide un pedazo por lo que sabe
+    const vn = V && V.noche(s);
+    if (vn) {
+      h += `<div class="panel">${vn.lineas.map((x) => `<p>${esc(x)}</p>`).join("")}${vn.pide ? `<p>${esc(vn.pide)}</p>` : ""}</div>`;
+      if (vn.pide && s.pan > 0) h += `<div class="btns">${btn("darViejo", "Darle un pedazo al viejo", sinCenaBastante(s.pan - 1) && !sinCenaBastante(s.pan) ? "te quedas sin cena para pasar la noche" : "", { cls: sinCenaBastante(s.pan - 1) && !sinCenaBastante(s.pan) ? "riesgo" : "" })}</div>`;
+    }
     h += `<div class="panel"><p>${esc(donde)}</p>${s.duerme === "raso" ? `<p class="small muted">Fuera de la muralla: la ronda de noche no baja.</p>` : ""}<p>Tienes <b>${s.pan}</b> ${s.pan === 1 ? "pedazo" : "pedazos"} de pan. Una ración son 2 pedazos. Puedes guardar hasta ${P.panMax}.</p>${s.trabajoHoy ? `<p>Estás molido del trabajo: −${P.trabajo.cansancio} de cuerpo esta noche.</p>` : ""}</div>`;
     if (E.puedeLlaga(s)) {
       // (3-dic) el viejo: una conversación, no un botón más. Habla él; tú contestas; si dices que sí, antes te avisa.
@@ -1470,7 +1616,7 @@
       }
     }
     for (const x of s.nocheTuyos || []) {
-      if (x.lineas.length || x.dado) h += `<div class="panel">${x.lineas.map((l) => `<p>${esc(l)}</p>`).join("")}${x.dado ? `<p class="small">Le has dado ${x.dado === 1 ? "un pedazo" : x.dado + " pedazos"}.</p>` : ""}</div>`;
+      if (x.lineas.length || x.dado) h += `<div class="panel">${x.lineas.map((l) => `<p>${esc(l)}</p>`).join("")}${(x.llaves || []).map((l) => `<p class="small j-llave">${esc(l)}</p>`).join("")}${x.dado ? `<p class="small">Le has dado ${x.dado === 1 ? "un pedazo" : x.dado + " pedazos"}.</p>` : ""}</div>`;
       const falta = x.presente ? x.pide - x.dado : 0;
       // (3-dic, noche) si dárselo te deja sin la cena que necesitas, el botón lo dice
       const teMata = (k) => sinCenaBastante(s.pan - k) && !sinCenaBastante(s.pan);
@@ -1498,7 +1644,7 @@
     if (fc) {
       const tit = fc.hasta > fc.desde ? `Tu gente aguantó de ${fc.desde} a ${fc.hasta}` : `Tu gente no pasó de ${fc.desde}`;
       h += `<div class="panel res ${fc.hasta > fc.desde ? "bien" : "mal"}"><h2>${esc(tit)}</h2><p>${esc(s.final.texto)}</p></div><div class="panel"><h3>Tu gente</h3>${E.resumenCadena(s).map((x) => `<p class="small">${esc(x)}</p>`).join("")}</div>`;
-    } else h += `<div class="panel res ${s.final.tipo === "siega" ? "bien" : "mal"}"><h2>${esc(TIT(s.final.tipo))}</h2><p>${esc(s.final.texto)}</p><p class="small">Día ${s.final.dia}</p></div>`;
+    } else h += `<div class="panel res ${s.final.tipo === "siega" ? "bien" : "mal"}"><h2>${esc(TIT(s.final.tipo))}</h2><p>${esc(s.final.texto)}</p><p class="small">${esc(mayus(E.elDia(s, s.final.dia)))}</p></div>`;
     h += `<div class="panel"><h3>Tu partida</h3><p class="small">Tiempo: moverte ${pct(T.mover)} · pedir ${pct(T.pedir)} · trabajar ${pct(T.trabajar)}${s.conHurto ? ` · hurtar ${pct(T.hurtar)}` : ""} · esperar ${pct(T.esperar + T.perdido)}.</p>
       <p class="small">${T.pasos} pasos · pediste ${T.pedidas} veces (${T.panPedido} pedazos) · llegaste ${T.encuentros} ${T.encuentros === 1 ? "vez" : "veces"} donde estaba la ronda · ${s.detenciones} ${s.detenciones === 1 ? "detención" : "detenciones"}.</p>${s.conTretas ? `<p class="small">Tretas: ${Object.entries(s.tretasLog || {}).map(([id, x]) => `${E.TT[id].nombre}, ${x.usos || 0} ${x.usos === 1 ? "vez" : "veces"}`).join(" · ") || "no usaste ninguna"}.</p>` : ""}</div>`;
     h += `<div class="panel"><h3>Unas preguntas</h3><p class="small muted">Van en el informe. Contesta con lo que te salga.</p>
@@ -1510,6 +1656,8 @@
       ${s.conCadena ? `<label class="campo" for="e_cadena">¿Pesó en lo que hacías saber que, si morías con uno de los tuyos al lado, seguirías como él o ella?</label><textarea id="e_cadena" data-enc="cadena">${esc(enc.cadena)}</textarea>` : ""}
       ${s.conHurto ? `<label class="campo" for="e_hurto">¿Cuándo decidiste hurtar, o no hacerlo, y por qué?</label><textarea id="e_hurto" data-enc="hurto">${esc(enc.hurto)}</textarea>` : ""}
       ${s.conTretas ? `<label class="campo" for="e_tretas">¿Qué tretas usaste, por qué esas y cuáles dejaste? ¿Alguna te pareció que siempre convenía?</label><textarea id="e_tretas" data-enc="tretas">${esc(enc.tretas)}</textarea>` : ""}
+      ${s.tutorial ? `<label class="campo" for="e_viejo">¿Qué te enseñó el viejo, qué tuviste que descubrir solo y cuándo dejaste de hacerle caso?</label><textarea id="e_viejo" data-enc="viejo">${esc(enc.viejo)}</textarea>` : ""}
+      ${s.tutorial && s.sinPregon ? `<label class="campo" for="e_cierres">¿Cómo te enteraste de dónde estaban el guarda y los diputados?</label><textarea id="e_cierres" data-enc="cierres">${esc(enc.cierres)}</textarea>` : ""}
       <label class="campo" for="e_otros">Otros comentarios (opcional)</label><textarea id="e_otros" data-enc="otros">${esc(enc.otros)}</textarea>
       <div class="btns" style="margin-top:12px">${btn("correo", "Abrir el correo con el resumen", `Para: ${R.CONFIG.email}. Adjunta el informe descargado.`, { cls: "primary" })}<div class="fila-btn">${btn("descargar", "Descargar", "", { cls: "secundario" })}${btn("copiar", "Copiar", "", { cls: "secundario" })}</div></div></div>`;
     return h + `<div class="btns">${btn("nueva", "Volver al inicio", "")}</div></div>`;
@@ -1553,7 +1701,7 @@
       <p>Las blancas se guardan de un día para otro, pero si la ronda te para con muchas encima, te las quita, y si te detienen, también. El pan se compra en la Plaza y en la Rúa y se vende a la ventera de la Puerta del Río, pero no al mismo precio.</p>
       <p>Las tretas se gastan: cada vez que pides con una donde alguien avisa, la queja lleva tu descripción. Cuando la autoridad ya la conoce, la pregona: desde entonces no te dan más que pidiendo sin más, y el alguacil que te para con ella te detiene. Lo pregonado vale para toda tu gente.</p>` : ""}
       ${conTretas && TR.posada ? `<p>En la Rúa y en la Plaza hay mesones: si acabas el día allí, por ${TR.posada.blancas} blancas duermes en el pajar y la ronda de noche no entra. Antes del alba te echan por la Puerta del Río. Los mesoneros no quieren pobres fijos: lo que te dicen, escúchalo.</p>` : ""}
-      ${conPresion ? (P.presion.modo === "cierres" ? `<h3>La ciudad se endurece</h3><p>A los pocos días de empezar el verano, el corregidor pone un guarda en una puerta de la muralla, a una hora, que no deja pasar a los pobres, los diputados de la parroquia salen a escribir pobres a una calle, a una hora, y piden la cédula, y los alguaciles del Estudio echan de las Escuelas a los que piden sin ser estudiantes: sin cédula o sin manteo, te echan. No se quedan quietos: van adonde más te ven pasar y adonde más te dan. Cada uno tiene su llave, y se dice al ponerlo: al guarda no le importa quien lleva ropa buena; a los diputados les basta una carta con sello; al Estudio, un manteo de estudiante. Si la usas mucho, te la conocen y te la quitan. Se sabe al amanecer; en el mapa se ven todo el día, con su hora, y en la escena, a su hora.</p>` : `<h3>La ciudad se endurece</h3><p>Durante el verano, el corregidor pone corchetes donde más se quejan de los pobres (de ti, de los tuyos y de los demás) y en la puerta por la que más pasas. Cada corchete vigila un sitio a una hora todos los días: si pides delante te ve, y si llegas te puede parar, como la ronda. De noche no vigilan. Se sabe al amanecer.</p>`) : ""}
+      ${conPresion ? (P.presion.modo === "cierres" ? `<h3>La ciudad se endurece</h3><p>A los pocos días de empezar el verano, el corregidor pone un guarda en una puerta de la muralla, a una hora, que no deja pasar a los pobres, los diputados de la parroquia salen a escribir pobres a una calle, a una hora, y piden la cédula, y los alguaciles del Estudio echan de las Escuelas a los que piden sin ser estudiantes: sin cédula o sin manteo, te echan. No se quedan quietos: van adonde más te ven pasar y adonde más te dan. Cada uno tiene su llave: al guarda no le importa quien lleva ropa buena; a los diputados les basta una carta con sello; al Estudio, un manteo de estudiante. Si la usas mucho, te la conocen y te la quitan. ${s && ui.pantalla === "juego" && s.sinPregon ? "Nadie lo pregona: lo sabes si pasas por allí y los ves (o su garita o su mesa), si te topas con ellos o si te lo cuenta alguien de los tuyos. Lo que sabes, con de cuándo es, va en el mapa, en la barra de arriba y en Recuerdos; si es de otro día, puede que ya no estén ahí." : "Se sabe al amanecer; en el mapa se ven todo el día, con su hora, y en la escena, a su hora."}</p>` : `<h3>La ciudad se endurece</h3><p>Durante el verano, el corregidor pone corchetes donde más se quejan de los pobres (de ti, de los tuyos y de los demás) y en la puerta por la que más pasas. Cada corchete vigila un sitio a una hora todos los días: si pides delante te ve, y si llegas te puede parar, como la ronda. De noche no vigilan. Se sabe al amanecer.</p>`) : ""}
       <h3>Licencias históricas</h3><ul class="small">${(conTretas ? R.LICENCIAS.filter((x) => !x.startsWith("La limosna se da en pan")).concat(R.LICENCIAS_TRETAS || []) : R.LICENCIAS).concat(conPresion ? R.LICENCIAS_PRESION || [] : [], conHurto ? R.LICENCIAS_HURTO.filter((x) => conCadena || !x.startsWith("Desde la pragmática de 1552")) : [], conCadena ? R.LICENCIAS_CADENA : []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
       <p class="small muted">Las escenas y el mapa son dibujos de la Salamanca de entonces, más o menos, sin escala.</p>
       <div class="btns">${btn("cerrar", "Cerrar", "", { cls: "primary" })}</div></div>`;
@@ -1580,7 +1728,13 @@
       if (!contado.length) h += `<p>Todavía nadie te ha dicho dónde estaba la ronda.</p>`;
       else { h += `<ul class="ciudad">`; R.FRANJAS.forEach((fr, f) => { const it = contado.filter((x) => x.f === f).map((x) => `<b>${esc(L[x.lugar].corto)}</b> (${esc(x.quien)}, ${corto(x.dia)}${x.oidas ? ", de oídas" : ""})`); if (it.length) h += `<li><b>${fr.nombre}:</b> ${it.join(" · ")}</li>`; }); h += `</ul>`; }
     }
-    if (s.conPresion) {
+    // (10-dic) lo que te dijo el viejo (solo si se lo oíste: de día, por un pedazo o la última noche a su lado)
+    const dv = V ? V.dicho(s) : [];
+    if (dv.length) h += `<h3>Lo que te dijo el viejo</h3><ul class="ciudad">${dv.map((x) => `<li>${esc(x.txt)} <span class="small muted">(${esc(corto(x.dia))})</span></li>`).join("")}</ul>`;
+    if (s.conPresion && s.sinPregon) {
+      const cs = sabidos();
+      h += `<h3>El guarda, los diputados y el Estudio</h3><p class="small muted">Nadie los pregona: sabes lo que has visto, con lo que te has topado y lo que te han contado. Pueden haberse movido.</p>${cs.length ? `<ul class="ciudad">${cs.map((c) => `<li><b>${c.tipo === "puerta" ? "El guarda" : c.tipo === "estudio" ? "Los alguaciles del Estudio" : "Los diputados"}</b>: ${esc(L[c.lugar].corto)}, a ${R.FRANJAS[c.f].nombre.toLowerCase()} <span class="small">(${esc(fuenteCierre(c))})</span>. <span class="small">${esc(E.llaveTxt(s, c.tipo))}</span></li>`).join("")}</ul>` : `<p>No sabes de ninguno.</p>`}`;
+    } else if (s.conPresion) {
       if (s.presion.cierres) { const cs = s.presion.cierres.filter((c) => s.dia >= c.desde); h += `<h3>El guarda, los diputados y el Estudio</h3>${cs.length ? `<ul class="ciudad">${cs.map((c) => `<li><b>${c.tipo === "puerta" ? "El guarda" : c.tipo === "estudio" ? "Los alguaciles del Estudio" : "Los diputados"}</b>: ${esc(L[c.lugar].corto)}, a ${R.FRANJAS[c.f].nombre.toLowerCase()}. <span class="small">${esc(E.llaveTxt(s, c.tipo))}</span></li>`).join("")}</ul>` : `<p>Todavía no han puesto a nadie.</p>`}`; }
       else { const cs = s.presion.corchetes.concat(s.presion.puerta ? [s.presion.puerta] : []); h += `<h3>Dónde vigilan los corchetes</h3>${cs.length ? `<ul class="ciudad">${cs.map((c) => `<li><b>${esc(L[c.lugar].corto)}</b>, a ${R.FRANJAS[c.f].nombre.toLowerCase()} (desde el ${esc(corto(c.dia))})</li>`).join("")}</ul>` : `<p>Todavía no han puesto ninguno.</p>`}`; }
     }
@@ -1611,8 +1765,8 @@
     if (s.llaga) lis.push(`<li><b>la llaga</b> · en la pierna, para siempre</li>`);
     if (lis.length) h += `<ul class="ciudad">${lis.join("")}</ul><p class="small muted">Llevas ${s.mazo.length} de ${TR.mazo}${s.llaga ? " (la llaga no cuenta)" : ""}. Tienes ${s.blancas} ${s.blancas === 1 ? "blanca" : "blancas"}.</p>`;
     if (s.conPresion) {
-      const cs = E.cierresActivos(s);
-      h += `<h3>Las llaves</h3>` + (cs.length ? `<ul class="ciudad">${cs.map((c) => `<li><b>${esc(CHIP_CIERRE[c.tipo])}</b> · ${esc(L[c.lugar].nombre)}, a ${esc(franjaMin(c.f))}<br><span class="small">${esc(E.llaveAbre(s, c.tipo) ? `Llevas ${NOMBRE_LLAVE[c.tipo]}: pasas.` : E.llaveTxt(s, c.tipo))}</span></li>`).join("")}</ul>` : `<p class="small muted">Todavía no han puesto a nadie que cierre.</p>`);
+      const cs = sabidos();
+      h += `<h3>Las llaves</h3>` + (cs.length ? `<ul class="ciudad">${cs.map((c) => `<li><b>${esc(CHIP_CIERRE[c.tipo])}</b> · ${esc(L[c.lugar].nombre)}, a ${esc(franjaMin(c.f))}${c.por !== "pregón" ? ` <span class="small muted">(${esc(fuenteCierre(c))})</span>` : ""}<br><span class="small">${esc(E.llaveAbre(s, c.tipo) ? `Llevas ${NOMBRE_LLAVE[c.tipo]}: pasas.` : E.llaveTxt(s, c.tipo))}</span></li>`).join("")}</ul>` : `<p class="small muted">${s.sinPregon ? "No sabes de nadie que cierre." : "Todavía no han puesto a nadie que cierre."}</p>`);
     }
     if ((s.quemadas || []).length) h += `<p class="small">Pregonadas para toda tu gente: ${s.quemadas.map((id) => esc(E.TT[id].nombre)).join(", ")}.</p>`;
     if (s.mazo.length && s.fase === "dia") h += `<details class="small"><summary>Dejar una treta</summary><div class="btns">${s.mazo.map((id) => btn("olvidar", `Dejar ${E.TT[id].nombre}`, "", { cls: "secundario", data: { t: id } })).join("")}</div></details>`;
@@ -1645,12 +1799,13 @@
     const cerca = Object.entries(v).filter(([k]) => k.startsWith("cerca_")).map(([k, n]) => `${k.slice(6)} ${n}`).join(", ") || "—";
     const clics = Object.entries(v).filter(([k]) => k.startsWith("clic_")).map(([k, n]) => `${k.slice(5)} ${n}`).join(", ") || "—";
     lin.splice(1, 0,
-      `Juego 2D (rama claude/juego2d, ${VERSION_JUEGO}).`,
+      `Juego 2D (rama ${x.tutorial ? "claude/tutorial" : "claude/juego2d"}, ${VERSION_JUEGO}).`,
       `Andar: pasos que contó el motor ${pasos} · por las salidas ${v.salidas || 0} (por el borde ${v.salidas_borde || 0}, por una puerta del fondo ${v.salidas_puerta || 0}) · con el mapa ${v.pasos_mapa || 0} en ${v.viajes || 0} viajes (parados porque te paró o pasó algo ${v.viajes_parados_algo || 0}, porque viste a la ronda ${v.viajes_parados_ronda || 0}, por la noche o el tiempo ${(v.viajes_parados_noche || 0) + (v.viajes_parados_tiempo || 0)}) · mapa abierto ${v.mapa || 0} veces.`,
       `En las escenas: ${seg} s, ${Math.round(v.px || 0)} px andados (unos ${Math.round((v.px || 0) / VEL)} s andando), ${v.visitas || 0} escenas visitadas · al acercarte: ${cerca} · clics: ${clics} · menú de acciones ${v.menu || 0} · acciones ${v.accion || 0} · Recuerdos ${x.recuerdaAbierto || 0}.`,
       `Señales (desde g3): menú abierto junto a algo que se usa ${Object.entries(v).filter(([k]) => k.startsWith("menu_cerca_")).map(([k, n]) => `${k.slice(11)} ${n}`).join(", ") || "—"} · avisos de cierre al llegar ${v.aviso_cierre || 0} · compras ${Object.entries(v).filter(([k]) => k.startsWith("accion_comprar_")).map(([k, n]) => `${k.slice(15)} ${n}`).join(", ") || "—"}.`,
       `Letreros y carteles (desde g5): salidas con la ronda en el letrero ${(v.salida_ronda_ahora || 0) + (v.salida_ronda_hora || 0)} (ahí ahora o en la procesión ${v.salida_ronda_ahora || 0}, vista o contada a esa hora ${v.salida_ronda_hora || 0}) · carteles del sitio ${v.carteles || 0}.`,
       `Qué no supo leer en las escenas o en el mapa: ${(x.encuesta || {}).plano || "—"}`);
+    if (x.tutorial) lin.splice(7, 0, `Con el viejo (desde g6): conversaciones ${v.dialogos || 0} · el viejo no le dejó ${v.viejo_no || 0} veces · avisos de los tuyos de día ${v.aviso_tuyo || 0}.`);
     return lin.join("\n");
   }
   function marcaVisita(id) { if (!s) return; cuenta("visitas"); ui.desde = ui.desde || performance.now(); void id; }
@@ -1659,7 +1814,7 @@
   function finalCorto(x) {
     if (!x.final) return "sin acabar";
     if (x.final.cadena) return `tu gente, de ${x.final.cadena.desde} a ${x.final.cadena.hasta}`;
-    return `${E.FINALES[x.final.tipo] || x.final.tipo}, día ${x.final.dia}`;
+    return `${E.FINALES[x.final.tipo] || x.final.tipo}, ${E.elDia(x, x.final.dia)}`;
   }
   function guardarEnHistorial() {
     if (!s || !s.final || s.enHistorial) return;
@@ -1692,6 +1847,17 @@
       s = E.nueva("A", nombre.trim(), sem || null, { llaga: load(LS.llaga, false), tuyos: load(LS.tuyos, false), cadena: load(LS.cadena, false), hurto: load(LS.hurto, false), tretas: !!P.tretas && load(LS.tretas, false), presion: !!P.presion && load(LS.presion, false) });
       ui.pantalla = "juego"; ui.escena = null; ui.x = null; ui.ruta = [];
     },
+    // (10-dic) la primera partida, con el viejo: los tuyos y los veranos seguidos (su muerte enseña el relevo), las tretas
+    // (el voto lo enseña él) y la presión, sin pregón. Sin la llaga ni hurtar (se deciden después de la prueba).
+    empezarViejo() {
+      const nombre = (document.getElementById("nombre") || {}).value || "";
+      store(LS.nombre, nombre.trim());
+      if (s && s.fase !== "fin" && !confirm("Hay una partida a medias. ¿Empezar otra? La de ahora se perderá.")) return;
+      const sem = new URLSearchParams(location.search).get("semilla");
+      s = E.nueva("A", nombre.trim(), sem || null, { tutorial: true, tuyos: true, cadena: true, tretas: !!P.tretas, presion: !!P.presion });
+      ui.pantalla = "juego"; ui.escena = null; ui.x = null; ui.ruta = []; ui.dialogo = [];
+    },
+    darViejo() { E.darViejo(s); },
     cadenaOnOff() { guardaNombre(); store(LS.cadena, !load(LS.cadena, false)); },
     llagaOnOff() { guardaNombre(); store(LS.llaga, !load(LS.llaga, false)); },
     tuyosOnOff() { guardaNombre(); store(LS.tuyos, !load(LS.tuyos, false)); },
@@ -1705,13 +1871,18 @@
     olvidar(d) { if (!confirm(`¿Dejar ${E.TT[d.t].nombre}? Para volver a tenerla tendrás que aprenderla o comprarla otra vez.`)) return "modal"; E.olvidar(s, d.t); guardar(); abrirModal(tretasHtml(), "tretas"); if (SC && enDia()) construir(ui.escena, ui.x); pintarHud(); return "modal"; },
     tretas() { if (!s || !s.conTretas) return "nada"; cuenta("tretasAbiertas"); guardar(); abrirModal(tretasHtml(), "tretas"); return "modal"; },
     continuar() { ui.pantalla = "juego"; },
-    empezarDia() { E.empezarJornada(s); ui.escena = null; ui.x = null; ui.pose = null; },
+    empezarDia() { E.empezarJornada(s); ui.escena = null; ui.x = null; ui.pose = null; ui.dialogo = []; if (V && s.tutorial) decir(V.alEmpezar(s)); avisoDeTuyo(); },
     heredero(d) { E.elegirHeredero(s, d.id); if (s.fase === "fin") guardarEnHistorial(); ui.escena = null; },
     siguienteVerano() { E.siguienteVerano(s); ui.escena = null; },
     seguir() { seguirResultado(); },
+    sigDialogo() { seguirDialogo(); return "nada"; },
     op(d) { if (d.id === "mirar") { ui.menu = false; ui.sitio = s.lugar; cuenta("mirar"); return; } hacer(d.id); return "hecho"; },
-    menuAcc() { if (!enDia() || (s.fase === "resultado" && (s.ultimo || {}).tono === "mal")) return "nada"; ui.menu = !ui.menu; ui.sitio = null; if (ui.menu) { cuenta("menu"); ui.cerca = usoCerca(); if (ui.cerca) cuenta("menu_cerca_" + ui.cerca); } },
-    mapa() { if (!enDia() || ui.viajando) return "nada"; ui.mapa = !ui.mapa; ui.menu = false; ui.sitio = null; if (ui.mapa) { cuenta("mapa"); ui.mapaSel = null; ui.mapaCur = s.lugar; ui.mapaTeclado = false; } else ui.ruta = []; },
+    menuAcc() { if (!enDia() || ui.dialogo.length || (s.fase === "resultado" && (s.ultimo || {}).tono === "mal")) return "nada"; ui.menu = !ui.menu; ui.sitio = null; if (ui.menu) { cuenta("menu"); ui.cerca = usoCerca(); if (ui.cerca) cuenta("menu_cerca_" + ui.cerca); } },
+    mapa() {
+      if (!enDia() || ui.viajando || (ui.dialogo.length && !ui.mapa)) return "nada";
+      const no = !ui.mapa && V && V.noDejaMapa(s);
+      if (no) { s.tutorial.bloqueos = (s.tutorial.bloqueos || 0) + 1; cuenta("viejo_no"); if (SC) { SC.burbuja.setText(`El viejo: «${no}»`).setPosition(Math.max(230, Math.min(anchoDe(ui.escena) - 230, ui.x)), 330).setVisible(true); ui.hover = "aviso"; } return "nada"; }
+      ui.mapa = !ui.mapa; ui.menu = false; ui.sitio = null; if (ui.mapa) { cuenta("mapa"); ui.mapaSel = null; ui.mapaCur = s.lugar; ui.mapaTeclado = false; } else ui.ruta = []; },
     viajar() { viajar(); return "hecho"; },
     borrarRuta() { ui.ruta = []; },
     cerrarSitio() { ui.sitio = null; },
@@ -1942,6 +2113,8 @@
   // el día, en la escena
   function teclasDia(ev) {
     const k = ev.code, act = k === "Enter" || k === "NumpadEnter" || k === "Space", n = digito(ev);
+    // (10-dic) una conversación: Intro, Espacio, E o Esc siguen; lo demás espera
+    if (ui.dialogo.length) { if (act || k === "KeyE" || k === "Escape") { ev.preventDefault(); if (listo()) seguirDialogo(); } else if (MOV[k] || ARRIBA.includes(k)) ev.preventDefault(); return; }
     if (ui.mapa) { teclasMapa(ev); return; }
     if (k === "Escape") {
       ev.preventDefault();

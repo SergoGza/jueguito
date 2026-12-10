@@ -162,7 +162,7 @@ function misCostumbres(s) {
     for (const l in h[f]) {
       // los días «-1» son los que un malsín le ha contado al alguacil: no lo sé hasta que me entero (s._ms)
       let k = h[f][l].length;
-      if (!s._ms) for (const x of h[f][l]) if (x === -1) k--;
+      if (!s._ms) for (const x of h[f][l]) if (x === E.MALSIN) k--; // (10-dic) antes, -1: el tutorial usa ese día
       if (k >= AP.minDias && k > n) { n = k; out[f] = l; }
     }
   }

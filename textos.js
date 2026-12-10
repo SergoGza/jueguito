@@ -165,6 +165,8 @@
   const cena = (comido) => (comido === 2 ? "Comes hasta quitarte el hambre." : comido === 1 ? "Comes poco." : "Te acuestas sin cenar.");
   // ya: si ya se ha dicho que bajas a la ribera
   function ribera(s, conLosTuyos, ya) {
+    // (10-dic) los días del viejo, su fuego
+    if (s && s.tutorial && !s.verano && s.dia <= 0 && s.tutorial.viejo === "vive") return `${conLosTuyos ? "Os echáis" : "Te echas"}${ya ? "" : " en la ribera,"} junto al fuego del viejo.`;
     if (conLosTuyos) return ya ? "Os echáis junto al fuego de otros." : "Os echáis en la ribera, junto al fuego de otros.";
     return elige(s, "ribera", ya ? ["Duermes entre los juncos.", "Te echas junto al fuego de otros."] : ["Duermes en la ribera, entre los juncos.", "Te echas en la ribera, junto al fuego de otros."]);
   }
@@ -251,7 +253,19 @@
     no: "El viejo se encoge de hombros y se vuelve al fuego.",
   };
 
+  // ------------------------------------------------------------------ 13. el viejo del tutorial (10-dic)
+  // Tose y tiembla desde el primer día (unas calenturas, decisión 11). Te enseña la ciudad tres días y muere la última noche.
+  // Lo que dice de la ronda sale de la partida (engine.js, sabeViejo); aquí, lo que no cambia.
+  const viejoVoto = "El viejo saca una estampa de San Roque, muy sobada. «Esto no cuesta nada. Pides para la cera del santo, que a eso no se niega nadie, y lo que te dan es dinero: blancas. Con blancas compras pan. Pide sencillo, y no repitas calle, que el vecino se acuerda».";
+  function muerteViejo(o) {
+    const lin = ["El viejo tiembla toda la noche. De madrugada te agarra del brazo y, entre la tos, te dice lo que sabe."];
+    if (o.dice.length) lin.push(`El viejo: «${o.dice.join(" ")}»`);
+    lin.push(`Antes del alba deja de toser.${o.con ? ` ${o.con} ${/ y /.test(o.con) ? "estaban" : "estaba"} también.` : ""}`);
+    return lin;
+  }
+
   window.TEXTOS = {
+    viejoVoto, muerteViejo,
     elige, azar, VIGIA, en, de, a, por, En,
     dan, niegan, visto, nadieAvisa, rondaAlAcabar, pillado, cedula, costumbre, alcalde, alcaldeNoche, pieDetencion,
     pasas, primeraParada, diceAlguacil, senas, cena, ribera, rondaNoche, cuerpoYo, tuyoPide, tuyoSeVe,

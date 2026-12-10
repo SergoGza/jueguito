@@ -39,6 +39,7 @@
   const mundo = (s, clave) => hash(`${s.semilla}${s.verano ? "|v" + s.anio : ""}|${clave}`);
   const tirar = (s, clave) => hash(`${s.semilla}|acc|${s.n++}|${clave}`);
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const MALSIN = -99; // en las costumbres que aprende la ronda, el «día» que pone un malsín (antes, -1)
   const LL = P.llaga || {};
   const CA = P.cadena || {};
   const HU = P.hurto || {}; // hurtar y la horca (j0.12; se activa al empezar)
@@ -56,7 +57,12 @@
   // (una partida guardada antes de la j0.13 en 1552 sigue con el verano que ocupa su lugar, 1553)
   const verano = (s) => VERANO[(s && s.anio) || 1545] || (s && s.verano != null && (R.VERANOS || [])[s.verano]) || { anio: 1545, calendario: R.CALENDARIO };
   const calendario = (s) => verano(s).calendario || R.CALENDARIO;
-  const dia = (s, d) => calendario(s)[(d || s.dia) - 1];
+  // (10-dic) los días del tutorial van antes del verano: -2, -1 y 0 (prologo del verano); el verano sigue empezando el 1
+  const dia = (s, d) => { const x = d == null ? s.dia : d; return x >= 1 ? calendario(s)[x - 1] : (verano(s).prologo || [])[x + (verano(s).prologo || []).length - 1]; };
+  // «el día 3» o, antes del verano, «el 30 de mayo»
+  const elDia = (s, d) => (d >= 1 ? `el día ${d}` : `el ${(dia(s, d) || { fecha: "" }).fecha.replace(/^\S+ /, "")}`);
+  // al jugador (el tutorial): los días antes del verano
+  const enPrologo = (s) => !!s.tutorial && s.dia <= 0 && !s.verano;
   const escasezDesde = (s) => verano(s).escasezDesde || P.escasezDesde;
   const escasez = (s, d) => d >= escasezDesde(s);
   // los rasgos de hombre y mujer van con la cadena
@@ -142,7 +148,7 @@
     let aprendido = null, nmax = 0, quien = null, contado = false;
     if (ap) {
       const gente_ = [{ q: "tú", h: s.habitos }].concat((s.tuyos || []).filter((tu) => tu.estado === "vive").map((tu) => ({ q: tu.id, h: tu.habitos })));
-      for (const { q, h } of gente_) for (const [l, dias] of Object.entries((h || {})[f] || {})) if (dias.length >= ap.minDias && dias.length > nmax) { nmax = dias.length; aprendido = l; quien = q; contado = dias.includes(-1); }
+      for (const { q, h } of gente_) for (const [l, dias] of Object.entries((h || {})[f] || {})) if (dias.length >= ap.minDias && dias.length > nmax) { nmax = dias.length; aprendido = l; quien = q; contado = dias.includes(MALSIN); }
     }
     let pos, porque;
     if (donde && mundo(s, `rondaP|${k}`) < R.RONDA.persigue[Math.min(3, max)]) { pos = donde; porque = "aviso"; }
@@ -181,13 +187,14 @@
       s.memoria[id] = { dia: s.dia, f, gente: e.gente, pobres: e.pobres, da: e.da, trabajo: e.trabajo, ronda: r === id };
     }
     s.hoy.lugares[s.lugar] = 1;
+    if (s.sabeCierres) verCierresYo(s);
   }
   function edad(s, m) {
     if (!m) return { txt: "sin ver", nivel: 3 };
     if (m.dia === s.dia && m.f === franja(s.t) && s.t < FIN) return { txt: "en esta franja", nivel: 0 };
     if (m.dia === s.dia) return { txt: "a " + nombreFranja(m.f).toLowerCase(), nivel: 1 };
     if (m.dia === s.dia - 1) return { txt: "ayer a " + nombreFranja(m.f).toLowerCase(), nivel: 2 };
-    return { txt: `el día ${m.dia} a ${nombreFranja(m.f).toLowerCase()}`, nivel: 2 };
+    return { txt: `${elDia(s, m.dia)} a ${nombreFranja(m.f).toLowerCase()}`, nivel: 2 };
   }
   const GENTE_TXT = ["nadie", "nadie que dé", "poca gente", "mucha gente"];
 
@@ -215,6 +222,16 @@
     if (s.conCadena) { s.cadena = { vidas: [], anales: [], archivo: [] }; s.quienVerano = Object.assign({}, s.quien); }
     if (opts && opts.tretas && modo === "A" && P.tretas) iniciarTretas(s); // las tretas (rama claude/tretas)
     if (opts && opts.presion && modo === "A" && P.presion) iniciarPresion(s); // la ciudad se endurece (prototipo)
+    // (10-dic) la primera partida, con el viejo: tres días antes del verano (del 29 al 31 de mayo), y las reglas nuevas de
+    // los cierres y de los tuyos (PARAMS.tutorial). Sin la llaga ni hurtar: se deciden después de la prueba.
+    if (opts && opts.tutorial && modo === "A" && P.tutorial) {
+      const T = P.tutorial;
+      s.dia = 1 - (T.dias || 3);
+      s.tutorial = { viejo: "vive", dicho: {}, pan: 0, desvios: 0, acompanado: null, voto: false };
+      s.conLlaga = false;
+      s.sinPregon = !!T.sinPregon; s.tuyosAvisan = !!T.avisan; s.trueque = !!T.trueque;
+      s.sabeCierres = {};
+    }
     s.circuito = recorridoVerano(s);
     empezarDia(s);
     s.noche = null;
@@ -236,7 +253,7 @@
     if (!s.buscado) { s.buscadoSabe = false; s.buscadoPor = null; }
     if (HU.buscaDias) for (const tu of s.tuyos || []) if (tu.buscado && s.dia - (tu.buscadoDia || 0) >= HU.buscaDias) tu.buscado = false;
     rondaFranja(s, s.dia, 0);
-    if (s.conTuyos) { tuyosAmanecer(s); for (const tu of s.tuyos) tuyoFranja(s, tu, s.dia, 0); s.tuyosF = 0; }
+    if (s.conTuyos) { tuyosAmanecer(s); franjaTuyos(s, s.dia, 0); s.tuyosF = 0; }
     observar(s);
   }
   function apunta(s, tipo, texto, datos) {
@@ -254,7 +271,7 @@
         const f = s.t / R.RATOS;
         rondaFranja(s, s.dia, f);
         for (const l of Object.keys(s.avisos)) { s.avisos[l]--; if (s.avisos[l] <= 0) delete s.avisos[l]; }
-        if (s.conTuyos) { for (const tu of s.tuyos) tuyoFranja(s, tu, s.dia, f); s.tuyosF = f; }
+        if (s.conTuyos) { franjaTuyos(s, s.dia, f); s.tuyosF = f; }
         if (quieto) {
           observar(s);
           const r = rondaEnTuZona(s);
@@ -1057,8 +1074,15 @@
       s.robada = "De madrugada, alguien te quita de debajo de la cabeza la ropa buena. En la ribera, el buen paño no dura.";
       apunta(s, "robada", "Le roban la ropa buena en la ribera.");
     }
-    if (s.duerme === "raso") s.oferta = ofertaNoche(s);
+    if (s.duerme === "raso") s.oferta = enPrologo(s) ? ofertaViejo(s) : ofertaNoche(s);
     s.mesonCerrado = mesonCerrado(s); // el mesón que ya dio parte no te abre
+  }
+  // (10-dic) antes del verano no te enseña nadie más: el viejo, el voto (decisión 5), la primera noche que duermes con él
+  function ofertaViejo(s) {
+    const t = TT.voto;
+    if (!t || s.tutorial.viejo !== "vive" || s.dia >= 0 || s.mazo.includes("voto")) return null;
+    if (!s.ofrecidas.includes("voto")) s.ofrecidas.push("voto");
+    return { id: "voto", viejo: true };
   }
   // cada noche en la ribera, alguien te ofrece una treta de las que puedes usar (la primera noche, la del voto)
   function ofertaNoche(s) {
@@ -1077,7 +1101,7 @@
     const o = s.oferta;
     if (!o) return null;
     const t = TT[o.id];
-    return { id: o.id, nombre: t.nombre, pan: t.aprende.pan || 0, blancas: t.aprende.blancas || 0, dice: conTuyo(t.aprende.dice, s, o.tuyo),
+    return { id: o.id, nombre: t.nombre, pan: t.aprende.pan || 0, blancas: t.aprende.blancas || 0, dice: o.viejo ? TX.viejoVoto : conTuyo(t.aprende.dice, s, o.tuyo), viejo: !!o.viejo,
       ok: s.pan >= (t.aprende.pan || 0) && s.blancas >= (t.aprende.blancas || 0), lleno: s.mazo.length >= TR.mazo };
   }
   function aprender(s, olvidarId) {
@@ -1092,7 +1116,8 @@
     const lg = logTreta(s, t.id);
     if (!lg.desde) lg.desde = `${s.conCadena ? s.anio + ", " : ""}día ${s.dia}`;
     s.oferta = null;
-    apunta(s, "aprende", `Aprende ${t.nombre}${pr.pan || pr.blancas ? ` (paga ${cosas(pr.pan || 0, pr.blancas || 0)})` : ""}.`);
+    if (o.viejo && s.tutorial) s.tutorial.voto = true;
+    apunta(s, "aprende", `Aprende ${t.nombre}${o.viejo ? " del viejo" : ""}${pr.pan || pr.blancas ? ` (paga ${cosas(pr.pan || 0, pr.blancas || 0)})` : ""}.`);
     return true;
   }
   // lo que se vende aquí y ahora (lo pregonado ya no lo vende nadie)
@@ -1340,6 +1365,7 @@
     }
     pasar(s, CI.echa || 3, "perdido", false);
     s.presion.echado = (s.presion.echado || 0) + 1;
+    saberCierre(s, c, "topado");
     apunta(s, "echado", est ? `Le echan los alguaciles del Estudio de ${L[s.lugar].corto}.` : `Le echan los diputados de ${L[s.lugar].corto}.`);
     resultado(s, est ? "Te echan de las Escuelas" : "Te echan de la calle", est
       ? ["Los alguaciles del Estudio andan por las Escuelas echando a los que piden sin ser estudiantes.", "«Aquí no se pide sin manteo», te dicen, y te sacan del patio: aquí, a esta hora, no pides."]
@@ -1374,6 +1400,84 @@
     return `${TXT_LLAVE[tipo]}: ${que} ${c.quien} en ${articulo(n)}${n}, ${franjasTxt(c.franjas)}, por ${precio}${solo}.`;
   }
   const cierresActivos = (s) => (conCierres(s) ? s.presion.cierres.filter((c) => s.dia >= c.desde) : []);
+
+  // ------------------------------------------------------------------ (10-dic) los cierres sin pregón
+  // Decidido por Sergio (claude/tutorial.md, decisiones 6, 8 y 9): en la primera partida los cierres no se pregonan. Te
+  // enteras al verlos (estás en su sitio: la garita o la mesa están todo el día), porque te lo cuentan los tuyos (que también
+  // los ven) o al toparte con ellos. Lo que sabes va al mapa, a la barra y a Recuerdos, y se queda viejo si el cierre se mueve.
+  // s.sabeCierres[tipo] = { lugar, f, dia, por } (por: «visto», «topado» o quien te lo contó). Sin esto, todo como antes.
+  function saberCierre(s, x, por, dia) {
+    if (!s.sabeCierres) return false;
+    const k = s.sabeCierres[x.tipo], d = dia == null ? s.dia : dia;
+    if (k && k.lugar === x.lugar && k.f === x.f) { if (d > k.dia) { k.dia = d; if (por === "visto" || por === "topado") k.por = por; } return false; } // ya lo sabías: lo vuelves a ver
+    if (k && k.dia > d) return false; // lo tuyo es más nuevo
+    s.sabeCierres[x.tipo] = { lugar: x.lugar, f: x.f, dia: d, por };
+    apunta(s, "sabeCierre", `Sabe ${QUIEN_CIERRE_TXT[x.tipo]} en ${L[x.lugar].corto} a ${nombreFranja(x.f).toLowerCase()} (${por === "visto" ? "lo ha visto" : por === "topado" ? "se ha topado con ellos" : "se lo ha contado " + por}).`);
+    return true;
+  }
+  const QUIEN_CIERRE_TXT = { puerta: "el guarda de la puerta", parroquia: "los diputados de la parroquia", estudio: "los alguaciles del Estudio" };
+  // estás en el sitio de un cierre: lo ves (y si sabías de uno que ya no está aquí, lo ves también: se ha ido)
+  function verCierresYo(s) {
+    if (!conCierres(s)) return;
+    for (const c of cierresActivos(s)) if (c.lugar === s.lugar) saberCierre(s, c, "visto");
+    for (const [tipo, k] of Object.entries(s.sabeCierres)) {
+      if (k.lugar !== s.lugar) continue;
+      if (!cierresActivos(s).some((c) => c.tipo === tipo && c.lugar === s.lugar)) { delete s.sabeCierres[tipo]; apunta(s, "sabeCierre", `Ve que ${QUIEN_CIERRE_TXT[tipo]} ya no están en ${L[s.lugar].corto}.`); }
+    }
+  }
+  // te topas con un cierre que no sabías: el guarda no te deja pasar (lo llama la vista) o los diputados te echan
+  function toparCierre(s, desde, hacia) {
+    const c = pasoCerrado(s, desde || s.lugar, hacia, s.t);
+    return c ? saberCierre(s, c, "topado") : false;
+  }
+  // uno de los tuyos ve los cierres de los sitios por los que ha pasado o donde ha estado en esta franja
+  function verCierresTuyo(s, tu, d, f) {
+    if (!conCierres(s) || tu.estado !== "vive" || !tu.hoy) return;
+    const sitios = new Set(tu.hoy.log.filter((x) => x.f === f).map((x) => x.lugar));
+    const aqui = (s.tuyosAqui || {})[`${d}|${f}`] || {};
+    for (const [l, xs] of Object.entries(aqui)) if (xs.some((x) => x.id === tu.id)) sitios.add(l);
+    for (const c of cierresActivos(s)) if (sitios.has(c.lugar)) {
+      tu.sabeCierres = tu.sabeCierres || {};
+      tu.sabeCierres[c.tipo] = { lugar: c.lugar, f: c.f, dia: d };
+    }
+  }
+  // lo que sabe uno de los tuyos y tú no (o sabes de antes, y él lo ha visto después en otro sitio u otra hora)
+  function cierresNuevos(s, tu) {
+    if (!s.sabeCierres || !tu.sabeCierres) return [];
+    const out = [];
+    for (const [tipo, x] of Object.entries(tu.sabeCierres)) {
+      const k = s.sabeCierres[tipo];
+      if (k && (k.dia > x.dia || (k.lugar === x.lugar && k.f === x.f))) continue;
+      out.push({ tipo, lugar: x.lugar, f: x.f, dia: x.dia, antes: k ? { lugar: k.lugar, f: k.f } : null });
+    }
+    return out;
+  }
+  // cómo lo dice (en su voz: dónde, cuándo y qué hacen; la llave la dice la interfaz, aparte)
+  function dichoCierre(x) {
+    const donde = `${TX.en(L[x.lugar].nombre)}, a ${nombreFranja(x.f).toLowerCase()}`;
+    if (x.antes) return { puerta: `El guarda ya no está ${TX.en(L[x.antes.lugar].nombre)}: ahora lo han puesto ${donde}.`, parroquia: `Los diputados ya no andan ${TX.por(L[x.antes.lugar].nombre)}: ahora están ${donde}.`, estudio: `Los alguaciles del Estudio ya no van a las Escuelas a ${nombreFranja(x.antes.f).toLowerCase()}: ahora van a ${nombreFranja(x.f).toLowerCase()}.` }[x.tipo];
+    return { puerta: `${mayus(donde)} hay un guarda que no deja pasar a los pobres, ni entrar ni salir.`, parroquia: `${mayus(donde)} andan los diputados de la parroquia escribiendo pobres. Al que pide le piden la cédula, y si no la tiene, lo echan de la calle.`, estudio: `${mayus(donde)} andan los alguaciles del Estudio echando a los que piden sin ser estudiantes.` }[x.tipo];
+  }
+  // de día: si coincides con uno de los tuyos que sabe algo que tú no, te para y te lo dice (la vista lo enseña como una
+  // conversación). Devuelve { id, nombre, lineas, llaves } o null; lo que te dice pasa a lo que sabes.
+  function avisoTuyo(s) {
+    if (!s.tuyosAvisan || !s.sabeCierres || s.fase !== "dia" || s.t >= FIN || !s.tuyos) return null;
+    const ids = (((s.tuyosAqui || {})[`${s.dia}|${franja(s.t)}`] || {})[s.lugar] || []).map((x) => x.id);
+    for (const tu of s.tuyos) {
+      if (!ids.includes(tu.id) || tu.estado !== "vive" || tu.detenido) continue;
+      const xs = cierresNuevos(s, tu);
+      if (!xs.length) continue;
+      for (const x of xs) saberCierre(s, x, tu.nombre, x.dia);
+      tu.avisosDados = (tu.avisosDados || 0) + 1;
+      return { id: tu.id, nombre: tu.nombre, lineas: [`«Ten cuidado. ${xs.map(dichoCierre).join(" ")}»`], llaves: xs.filter((x) => !x.antes).map((x) => llaveTxt(s, x.tipo)).filter(Boolean) };
+    }
+    return null;
+  }
+  // lo que sabes de los cierres, para la vista (sin pregón: lo tuyo; con pregón, todos los de hoy)
+  function cierresSabidos(s) {
+    if (!s.sinPregon || !s.sabeCierres) return cierresActivos(s).map((c) => ({ tipo: c.tipo, lugar: c.lugar, f: c.f, dia: s.dia, por: "pregón" }));
+    return Object.entries(s.sabeCierres).map(([tipo, k]) => ({ tipo, lugar: k.lugar, f: k.f, dia: k.dia, por: k.por }));
+  }
   const rango = (s, clave, [a, b]) => a + Math.floor(mundo(s, clave) * (b - a + 1));
   function crearCierres(s) {
     const cierra = s.circuito && s.circuito[5]; // la puerta que cierra la ronda este verano
@@ -1470,9 +1574,67 @@
     if (puedeLlaga(s)) s.viejo = (s.viejo || 0) + 1;
     if (s.conTuyos) tuyosAnochecer(s);
     if (s.conTretas) tretasAnochecer(s);
+    if (s.tutorial) viejoNoche(s);
   }
 
   // la llaga: de noche en la ribera, una vez y para siempre. Te la enseña el viejo; lo que cuesta no lo dice nadie.
+  // ------------------------------------------------------------------ (10-dic) el viejo del tutorial
+  // Lo que sabe de la ciudad este verano sale de la partida (decisión 4 del tutorial): las costumbres de la ronda de este
+  // verano y quién avisa. Cada cosa se dice una vez (s.tutorial.dicho): de día lo dice él al enseñarte (viejo.js, en la
+  // vista), de noche lo cambia por pan (decisión 9, el trato de los tuyos) y, al morir, si duermes a su lado, te dice lo que
+  // le quede (decisión 10). Lo de la ronda va a Recuerdos, contado por el viejo.
+  function sabeViejo(s) {
+    const c = s.circuito || [], n = (l) => L[l].nombre;
+    return [
+      { id: "manana", fs: [0, 1], lugar: c[0], txt: `Por la mañana, a prima y a tercia, la ronda anda este verano ${TX.por(n(c[0]))}, que es donde hay misa o mercado.` },
+      { id: "nona", fs: [3], lugar: c[3], txt: `A nona anda ${TX.por(n(c[3]))}.` },
+      { id: "visperas", fs: [4], lugar: c[4], txt: `A vísperas, ${TX.por(n(c[4]))}.` },
+      { id: "cierra", fs: [5], lugar: c[5], txt: `Al anochecer se pone ${TX.en(n(c[5]))} a cerrar. Sal antes, o por la otra puerta.` },
+      { id: "sexta", fs: [], txt: "A sexta se va a comer: solo sale si alguien avisa." },
+      { id: "avisa", fs: [], txt: "En la Puerta del Río avisa el portero; en las Escuelas, el bedel; en San Martín, el cura. En San Esteban y en la Puerta de San Pablo no avisa nadie." },
+    ];
+  }
+  // te lo dice: queda dicho y, si es de la ronda, va a Recuerdos. Devuelve el texto (o null si ya te lo había dicho)
+  function decirViejo(s, id) {
+    const t = s.tutorial;
+    if (!t || t.dicho[id] != null) return null; // (el día 0 también cuenta: != null)
+    const x = sabeViejo(s).find((y) => y.id === id);
+    if (!x) return null;
+    t.dicho[id] = s.dia;
+    s.contado = s.contado || [];
+    for (const f of x.fs) s.contado.push({ quien: "el viejo", dia: s.dia, f, lugar: x.lugar, ronda: true, viejo: true });
+    apunta(s, "viejo", `El viejo le dice: ${x.txt}`);
+    return x.txt;
+  }
+  const porDecirViejo = (s) => sabeViejo(s).filter((x) => s.tutorial.dicho[x.id] == null);
+  // de noche, en la ribera, las noches antes de la última: no ha podido pedir, y lo que sabe lo cambia por pan
+  function viejoNoche(s) {
+    const t = s.tutorial;
+    if (!t || s.verano || s.dia >= 0 || t.viejo !== "vive") { if (t) t.noche = null; return; }
+    t.noche = { dia: s.dia, conmigo: s.duerme === "raso", pide: s.duerme === "raso" && porDecirViejo(s).length > 0, dado: false, lineas: [] };
+  }
+  function darViejo(s) {
+    const t = s.tutorial, tn = t && t.noche;
+    if (s.fase !== "noche" || !tn || !tn.pide || tn.dado || s.pan < 1) return false;
+    s.pan--; t.pan++; tn.dado = true;
+    const x = porDecirViejo(s)[0];
+    tn.lineas = [`El viejo: «${decirViejo(s, x.id)}»`];
+    apunta(s, "dar", "Da un pedazo al viejo.", { quien: "viejo", n: 1 });
+    return true;
+  }
+  // la última noche (la del 31 de mayo): muere. Si duermes a su lado, te dice lo que le quede; si no, se pierde
+  function muereViejo(s, lin) {
+    const t = s.tutorial;
+    if (!t || s.verano || s.dia !== 0 || t.viejo !== "vive") return;
+    t.viejo = "muerto";
+    t.acompanado = s.duerme === "raso";
+    if (!t.acompanado) { apunta(s, "viejo", "El viejo muere solo en la ribera: lo que sabía se pierde."); return; }
+    const quedan = porDecirViejo(s).map((x) => decirViejo(s, x.id));
+    const con = (s.tuyos || []).filter((tu) => tu.estado === "vive" && tu.duerme === "raso").map((tu) => tu.nombre);
+    lin.push(...TX.muerteViejo({ dice: quedan, con: listaY(con) }));
+    apunta(s, "viejo", "El viejo muere en la ribera, con él al lado.");
+  }
+
   function puedeLlaga(s) { return !!P.llaga && !!s.conLlaga && s.fase === "noche" && s.duerme === "raso" && !s.llaga; }
   function hacerLlaga(s) {
     if (!puedeLlaga(s)) return false;
@@ -1570,6 +1732,7 @@
     // (palanca apagada) con quién has dormido la última noche que has dormido libre: es quien te ve ahorcar si la palanca dice «anoche»
     if (s.conTuyos && s.duerme !== "carcel") s.conQuien = (s.tuyos || []).filter((tu) => juntos(s, tu)).map((tu) => tu.id);
     if (s.conTuyos) { tuyosNoche(s, lin); s.nocheTuyos = null; }
+    if (s.tutorial) { muereViejo(s, lin); s.tutorial.noche = null; }
     if (s.conTretas) { s.hoy.blancas = s.blancas; s.oferta = null; }
     s.porDia.push(Object.assign({ anio: s.anio, dia: s.dia, modo: s.modo, cuerpoNoche: s.cuerpo, comido, duerme: s.duerme, detenido: s.detenidoHoy || (detenidoNoche ? "de noche" : null) }, s.hoy, { lugares: Object.keys(s.hoy.lugares).length }));
     apunta(s, "noche", `Noche (${DUERME[s.duerme]}${s.hoy.nocheNivel ? ", " + s.hoy.nocheNivel : ""}): come ${comido}, cuerpo ${antes} → ${s.cuerpo}.`);
@@ -1829,12 +1992,13 @@
     s.ropa = false; s.buscado = false; s.hurtosVerano = 0; s.penaHurto = null; s.horca = false; s.conQuien = null; s.restituidoVerano = 0;
     if (s.conTretas) tretasInvierno(s);
     if (s.conPresion) iniciarPresion(s); // la ciudad vuelve a empezar: los corchetes son de cada verano
+    if (s.sabeCierres) s.sabeCierres = {}; // (10-dic) los cierres son de cada verano: lo que sabías de ellos, también
     if (HU.memoria === "cuerpo") { s.hurtos = peldanoDelCuerpo(s, esHombre(s)); for (const tu of tuyosVivos(s)) tu.hurtos = peldanoDelCuerpo(tu, tu.el); }
     for (const tu of tuyosVivos(s)) {
       const x = ini[s.siega.tuyos[tu.id]] || ini.nada;
       Object.assign(tu, { cuerpo: x.cuerpo, pan: x.pan, conocido: false, lugar: "ribera", habitos: {}, vistas: [], detenido: null, quieto: false,
         avisado: false, malsinaManana: false, ultimaNegada: false, hoy: null, ayer: null, galeras: false, obrasHoy: false, trabajoHoy: false, trabajaHasta: null,
-        buscado: false, penaHurto: null });
+        buscado: false, penaHurto: null, sabeCierres: {} });
     }
     Object.assign(s, {
       dia: 1, lugar: "ribera", conocido: false, llagaPasadas: 0, viejo: 0, galeras: false,
@@ -1914,7 +2078,7 @@
         s.habitos = s.habitos || {};
         for (const f of Object.keys(s.habitos)) for (const l of Object.keys(s.habitos[f])) {
           const dias = s.habitos[f][l];
-          while (dias.length < ap.minDias) dias.push(-1); // -1: contado por un malsín
+          while (dias.length < ap.minDias) dias.push(MALSIN); // contado por un malsín (no es un día: el tutorial usa los días -2, -1 y 0)
         }
         s.malsinado = { por: tu.nombre, dia: s.dia };
         // si la palanca lo dice, cuenta también lo que has hurtado este verano: desde hoy te buscan
@@ -1932,6 +2096,10 @@
       tu.hoy = { log: [], pide: [], lugares: {}, encuentros: 0 };
       tu.quieto = !L[tu.lugar].dentro && tu.cuerpo <= TU.quieto;
     }
+  }
+  // los tuyos hacen su franja; con el tutorial (10-dic), además, ven los cierres de los sitios por los que pasan
+  function franjaTuyos(s, d, f) {
+    for (const tu of s.tuyos) { tuyoFranja(s, tu, d, f); if (s.tuyosAvisan) verCierresTuyo(s, tu, d, f); }
   }
   // un tuyo hace su franja: entrar, salir, pedir o ir a otro sitio
   function tuyoFranja(s, tu, d, f) {
@@ -2138,7 +2306,7 @@
     for (let f = (s.tuyosF == null ? -1 : s.tuyosF) + 1; f < R.FRANJAS.length; f++) {
       rondaFranja(s, d, f);
       for (const l of Object.keys(s.avisos)) { s.avisos[l]--; if (s.avisos[l] <= 0) delete s.avisos[l]; }
-      for (const tu of s.tuyos) tuyoFranja(s, tu, d, f);
+      franjaTuyos(s, d, f);
       s.tuyosF = f;
     }
     const conmigo = s.duerme === "raso";
@@ -2161,11 +2329,20 @@
       if (!L[tu.lugar].dentro && tu.lugar !== "ribera") tu.lugar = "ribera";
       const presente = conmigo && tu.duerme === "raso";
       const x = { id: tu.id, nombre: tu.nombre, presente, lineas: [], pide: 0, dado: 0, cuerpo: tu.cuerpo };
+      // (10-dic) con el tutorial: si dormís en el mismo portal, te dice lo que ha visto de los cierres (sin pan de por medio)
+      if (!presente && s.tuyosAvisan && s.duerme === "portal" && tu.duerme === "portal" && tu.lugar === s.lugar) {
+        const xs = cierresNuevos(s, tu);
+        x.lineas.push(`${tu.nombre} duerme en el mismo portal.${xs.length ? "" : " No te cuenta nada nuevo."}`);
+        if (xs.length) { for (const c of xs) saberCierre(s, c, tu.nombre, c.dia); x.lineas.push(`${tu.nombre}: «${xs.map(dichoCierre).join(" ")}»`); x.llaves = xs.filter((c) => !c.antes).map((c) => llaveTxt(s, c.tipo)).filter(Boolean); }
+        nt.push(x); continue;
+      }
       if (!presente) { if (conmigo) x.lineas.push(`${tu.nombre} no ha vuelto a la ribera.`); nt.push(x); continue; }
       tu.noches++;
       if (tu.ayer) { x.lineas.push(tu.ayer); tu.ayer = null; }
       const rel = relatoTuyo(s, tu);
       x.relato = rel.lineas; x.items = rel.items;
+      // (10-dic) con el tutorial, lo que ha visto de los cierres va con lo que cuenta
+      if (s.tuyosAvisan) { const xs = cierresNuevos(s, tu); if (xs.length) { x.cierres = xs; x.relato = x.relato.filter((l) => !/no tiene nada que contar/.test(l)).concat([`${tu.nombre}: «${xs.map(dichoCierre).join(" ")}»`]); } }
       // el cuerpo se le nota por grados (j0.11): con 3, flaco; con 2, muy flaco; con 1, no se tiene en pie
       const a = tu.el ? "o" : "a";
       const grado = tu.cuerpo <= 1 ? "no se tiene en pie" : tu.cuerpo === 2 ? `se ${tu.el ? "le" : "la"} ve muy flac${a}` : tu.cuerpo === 3 ? `se ${tu.el ? "le" : "la"} ve flac${a}` : "";
@@ -2182,7 +2359,10 @@
         apunta(s, "tuyos", `${tu.nombre} le da un pedazo.`);
       }
       // con trueque, la noche que te pide no cuenta nada hasta que le des
-      if (TU.trueque && x.pide > 0) x.lineas.unshift(`${tu.nombre} no te cuenta nada: primero te pide pan.`);
+      // (10-dic) en el tutorial, si ha visto algo, te lo dice antes de pedirte pan: así se ve el trato (decisión 9)
+      const pista = s.trueque && x.pide > 0 ? pistaTuyo(s, x) : null;
+      if (s.trueque && x.pide > 0) { if (pista && s.pan > 0) x.lineas.splice(x.iPide + 1, 1, `${tu.nombre}: «Hoy he visto algo ${TX.en(L[pista].nombre)}… ¿Me das un pedazo?»`); x.pista = pista; }
+      else if (TU.trueque && x.pide > 0) x.lineas.unshift(`${tu.nombre} no te cuenta nada: primero te pide pan.`);
       else contar(s, x);
       nt.push(x);
     }
@@ -2236,9 +2416,17 @@
     if (x.contado) return;
     x.contado = true;
     if (TU.trueque && x.pide > 0) x.lineas = x.lineas.filter((l) => !l.endsWith("primero te pide pan."));
-    x.lineas.splice(x.iPide != null ? x.iPide : x.lineas.length, 0, ...x.relato);
+    // (10-dic) si te lo ha cobrado en pan, lo cuenta después de pedírtelo
+    x.lineas.splice(x.pista && x.pide > 0 ? x.lineas.length : x.iPide != null ? x.iPide : x.lineas.length, 0, ...x.relato);
     s.contado = s.contado || [];
     for (const it of x.items) s.contado.push(Object.assign({ quien: x.nombre }, it));
+    if (x.cierres) { for (const c of x.cierres) saberCierre(s, c, x.nombre, c.dia); x.llaves = x.cierres.filter((c) => !c.antes).map((c) => llaveTxt(s, c.tipo)).filter(Boolean); }
+  }
+  // (10-dic) dónde dice que ha visto algo el que te pide pan: un cierre, si ha visto uno; si no, la ronda; si no, otro sitio
+  function pistaTuyo(s, x) {
+    if (x.cierres && x.cierres.length) return x.cierres[0].lugar;
+    const r = (x.items || []).find((it) => it.ronda && !it.oidas) || (x.items || []).find((it) => it.ronda) || (x.items || [])[0];
+    return r ? r.lugar : null;
   }
   function darPan(s, id, n) {
     if (s.fase !== "noche" || !s.nocheTuyos) return false;
@@ -2382,7 +2570,7 @@
     const pct = (x) => Math.round((100 * x) / ratos) + " %";
     const L2 = [];
     const cad = !!s.conCadena;
-    const fechaDe = (anio, d) => ((VERANO[anio || 1545] || {}).calendario || R.CALENDARIO)[d - 1].fecha;
+    const fechaDe = (anio, d) => (dia({ anio: anio || 1545 }, d) || { fecha: "?" }).fecha;
     L2.push("LIBER VAGATORUM · EL JUGUETE · INFORME");
     L2.push(`Jugador: ${s.jugador || "anónimo"}`);
     L2.push(`Versión: ${s.v} · ${m.nombre} · semilla ${s.semilla}${s.semillaFija ? " (fija)" : ""}`);
@@ -2390,6 +2578,11 @@
     if (cad && s.final && s.final.cadena) L2.push(`Final: tu gente, de ${s.final.cadena.desde} a ${s.final.cadena.hasta}. El último, ${s.final.cadena.quien}: ${(FINALES[s.final.tipo] || s.final.tipo).toLowerCase()}, día ${s.final.dia} de ${s.final.cadena.hasta}. ${s.final.texto}`);
     else L2.push(`Final: ${s.final ? `${FINALES[s.final.tipo] || s.final.tipo}, día ${s.final.dia}${cad ? " de " + s.anio : ""}. ${s.final.texto}` : "sin acabar"}`);
     L2.push(`Cuerpo al final: ${s.cuerpo} · detenciones: ${s.detenciones} · llaga: ${!s.conLlaga ? "no activada" : s.llaga < 0 ? "activada; se la hizo otro verano" : s.llaga ? "activada; se la hizo la noche del día " + s.llaga : "activada; no se la hizo"} · los tuyos: ${s.conTuyos ? "activados" : "no activados"} · varios veranos: ${cad ? `activado (va por ${s.anio}, juega ${s.quien.nombre})` : "no activado"} · hurtar: ${s.conHurto ? "activado" : "no activado"}${s.conTretas ? " · tretas: activadas" : ""}${s.conPresion ? " · presión: activada" : ""}`);
+    if (s.tutorial) {
+      const tt = s.tutorial;
+      L2.push(`Primera partida, con el viejo (tutorial, 10-dic): del 29 al 31 de mayo · el viejo ${tt.viejo === "muerto" ? (tt.acompanado ? "murió con él al lado (le pasó lo que sabía)" : "murió solo (lo que sabía se perdió)") : "vive"} · le dio ${tt.pan} ${tt.pan === 1 ? "pedazo" : "pedazos"} · el voto ${tt.voto ? "aprendido del viejo" : "no lo aprendió del viejo"} · le dijo: ${Object.keys(tt.dicho).join(", ") || "nada"} · se apartó de lo que decía el viejo ${tt.desvios || 0} ${tt.desvios === 1 ? "vez" : "veces"}${tt.bloqueos ? ` · intentó lo que el viejo no dejaba ${tt.bloqueos} ${tt.bloqueos === 1 ? "vez" : "veces"}` : ""}`);
+      L2.push(`Los cierres sin pregón: ${Object.entries(s.sabeCierres || {}).map(([tipo, k]) => `${tipo} en ${L[k.lugar].corto} a ${nombreFranja(k.f).toLowerCase()} (${k.por}, ${elDia(s, k.dia)})`).join(" · ") || "no sabe de ninguno"} · avisos de los tuyos de día: ${(s.tuyos || []).concat(s.heredados || []).map((tu) => `${tu.nombre} ${tu.avisosDados || 0}`).join(", ")}`);
+    }
     L2.push("");
     L2.push("== Encuesta ==");
     const E = s.encuesta || {};
@@ -2401,6 +2594,11 @@
     if (cad) L2.push(`6. Si pesó saber que seguiría como uno de los tuyos: ${E.cadena || "—"}`);
     if (s.conHurto) L2.push(`${cad ? 7 : 6}. Cuándo decidió hurtar, o no hacerlo, y por qué: ${E.hurto || "—"}`);
     if (s.conTretas) L2.push(`${6 + (cad ? 1 : 0) + (s.conHurto ? 1 : 0)}. Qué tretas usó, por qué esas y cuáles dejó: ${E.tretas || "—"}`);
+    if (s.tutorial) { // (10-dic) la primera partida, con el viejo
+      const n0 = 6 + (cad ? 1 : 0) + (s.conHurto ? 1 : 0) + (s.conTretas ? 1 : 0);
+      L2.push(`${n0}. Qué le enseñó el viejo, qué tuvo que descubrir solo y cuándo dejó de hacerle caso: ${E.viejo || "—"}`);
+      if (s.sinPregon) L2.push(`${n0 + 1}. Cómo se enteró de dónde estaban el guarda y los diputados: ${E.cierres || "—"}`);
+    }
     L2.push("");
     if (cad) {
       L2.push("== La cadena ==");
@@ -2490,7 +2688,8 @@
     for (const v of veranos) {
       const cv = v.circuito;
       L2.push(`${cad ? v.anio + ". " : ""}Costumbres de este verano: por la mañana, ${L[cv[0]].nombre}; a nona, ${L[cv[3]].nombre}; a vísperas, ${L[cv[4]].nombre}; al anochecer cierra la ${L[cv[5]].nombre}.`);
-      for (let d = 1; d <= (v.hasta || R.DIAS); d++) {
+      const d0 = Math.min(1, ...Object.keys(v.rondas).map((k) => +k.split("|")[0])); // (10-dic) con los días del tutorial
+      for (let d = d0; d <= (v.hasta || R.DIAS); d++) {
         if (!R.FRANJAS.some((fr, f) => `${d}|${f}` in v.rondas)) continue;
         const fila = R.FRANJAS.map((fr, f) => {
           const k = `${d}|${f}`;
@@ -2529,6 +2728,8 @@
     // la ciudad se endurece (prototipo) y la posada
     corcheteEn, corcheteTipo, cierreEn, pasoCerrado, diputadoCierra, cierraSinLlave, llaveAbre, LLAVE, llaveTxt, cierresActivos, puedePosada, pagarPosada, mesonCerrado, puedePoner, poner,
     empezarJornada(s) { if (s.fase === "amanecer") { s.fase = "dia"; s.noche = null; } },
+    // (10-dic) la primera partida, con el viejo: los días antes del verano, lo que sabe el viejo y los cierres sin pregón
+    MALSIN, elDia, enPrologo, sabeViejo, decirViejo, porDecirViejo, darViejo, saberCierre, toparCierre, avisoTuyo, cierresSabidos,
   };
 
   // ------------------------------------------------------------------ lecturas para la vista 2D (rama claude/vista)

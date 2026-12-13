@@ -23,7 +23,9 @@
   let s = load(LS.partida, null);
   if (s && (!s.v || !s.hoy)) s = null;
   // escena: el sitio que se está dibujando (casi siempre, donde estás); x: dónde estás en ella
-  const ui = { pantalla: s && s.fase !== "fin" ? "juego" : "inicio", escena: null, x: null, de: null, menu: false, mapa: false, ruta: [], mapaSel: null, viajando: false, sitio: null, hover: null, pose: null, dialogo: [] };
+  // (13-dic) con ?primera, una partida guardada que no es la del viejo (de otra rama: raw.githack.com comparte lo guardado
+  // entre ramas) no se sigue sola: sale el inicio
+  const ui = { pantalla: s && s.fase !== "fin" && (s.tutorial || !new URLSearchParams(location.search).has("primera")) ? "juego" : "inicio", escena: null, x: null, de: null, menu: false, mapa: false, ruta: [], mapaSel: null, viajando: false, sitio: null, hover: null, pose: null, dialogo: [] };
   // (10-dic) la dirección de la primera partida (?primera): solo se puede empezar la del viejo
   const PRIMERA = new URLSearchParams(location.search).has("primera");
   const franjaAct = () => E.franja(Math.min(s.t, E.FIN - 1));
@@ -1439,7 +1441,7 @@
         <p>Al acabar (o cuando te canses: Esc → Abandonar), contesta las preguntas y manda el informe. Eso es lo que sirve.</p>
         <label class="campo" for="nombre">Tu nombre (para el informe)</label><input type="text" id="nombre" value="${esc(nombre)}" autocomplete="name">
         <div class="btns">
-          ${enCurso ? btn("continuar", "Seguir la partida en curso", `${s.tutorial ? "con el viejo · " : ""}${E.elDia(s, s.dia)}`, { cls: "primary" }) : ""}
+          ${enCurso && s.tutorial ? btn("continuar", "Seguir la partida en curso", `con el viejo · ${E.elDia(s, s.dia)}`, { cls: "primary" }) : ""}
           ${conViejo}
         </div>`;
       if (hist.length) {
